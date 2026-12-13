@@ -18,3 +18,14 @@ Compilação no macOS, assinatura, teste com Magic Mouse, permissões e inspeç�
 ```
 
 Após validar, execute `./scripts/build.sh install` se desejar substituir a instalação local no caminho ~/Applications/MagicClick.app.
+
+## 1.3.1 · Refinamento e leveza
+
+- Símbolo fechado com silhueta de mouse e divisão de toque orbital; geometria igual no SVG, menu, interface e ICNS.
+- Superfícies opacas claras/escuras, sem blur de materiais ou órbitas decorativas, janela menor e monitor sem sombras por dedo.
+- Monitor ativo só na página correspondente e com janela em foco; 24 Hz no máximo durante movimento, liberação imediata dos dedos e coalescência de entregas; quadros iguais não são publicados.
+- Janela de ajustes liberada ao fechar; verificações de permissão a cada 5 s com tolerância e atualização ao voltar ao foco.
+- Spotlight fecha e libera overlays quando desligado; alterações de displays não os criam enquanto invisível.
+- Perfil rápido persiste/aplica uma vez, sem modificar os atalhos.
+
+Verificar em macOS: build, ícone em 16/18 px, mudança de aparência, foco/minimização/fechamento, gestos, Spotlight liga/desliga e captura. Comparar CPU e memória física com Monitor de Atividade, em repouso e durante gestos, com a mesma configuração. Não há números de economia medidos ainda.

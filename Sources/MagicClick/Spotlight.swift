@@ -153,6 +153,8 @@ final class Spotlight {
 
     private func rebuild() {
         overlays.forEach { $0.close() }
+        overlays.removeAll()
+        guard visible else { return }
         overlays = NSScreen.screens
             .filter { !settings.hiddenDisplays.contains(Self.displayID(of: $0)) }
             .map { SpotlightOverlay(screen: $0, settings: settings) }
@@ -177,7 +179,8 @@ final class Spotlight {
             screenshotTimer?.invalidate()
             screenshotTimer = nil
             pausedForScreenshot = false
-            overlays.forEach { $0.hide() }
+            overlays.forEach { $0.close() }
+            overlays.removeAll()
         }
     }
 

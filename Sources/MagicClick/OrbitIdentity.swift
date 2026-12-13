@@ -53,7 +53,7 @@ enum OrbitPreset: CaseIterable {
     var rotate: Bool { self != .games }
 }
 
-// A continuous orbital outline and an inner touch stroke, related to the Deck monogram.
+// Closed Magic Mouse silhouette with an orbital touch seam and central stroke.
 struct OrbitMark: Shape {
     func path(in rect: CGRect) -> Path {
         let side = min(rect.width, rect.height)
@@ -62,16 +62,18 @@ struct OrbitMark: Shape {
             CGPoint(x: ox + x * side, y: oy + y * side)
         }
         var p = Path()
-        p.move(to: point(0.18, 0.76))
-        p.addCurve(to: point(0.16, 0.48), control1: point(0.14, 0.67), control2: point(0.16, 0.56))
-        p.addCurve(to: point(0.50, 0.10), control1: point(0.16, 0.25), control2: point(0.30, 0.10))
-        p.addCurve(to: point(0.84, 0.48), control1: point(0.70, 0.10), control2: point(0.84, 0.25))
-        p.addCurve(to: point(0.50, 0.90), control1: point(0.84, 0.72), control2: point(0.70, 0.90))
-        p.addLine(to: point(0.25, 0.90))
-        p.move(to: point(0.50, 0.90))
-        p.addLine(to: point(0.50, 0.43))
-        p.move(to: point(0.50, 0.24))
-        p.addLine(to: point(0.50, 0.27))
+        p.move(to: point(0.50, 0.09))
+        p.addCurve(to: point(0.80, 0.39), control1: point(0.69, 0.09), control2: point(0.80, 0.20))
+        p.addLine(to: point(0.80, 0.60))
+        p.addCurve(to: point(0.50, 0.91), control1: point(0.80, 0.80), control2: point(0.68, 0.91))
+        p.addCurve(to: point(0.20, 0.60), control1: point(0.32, 0.91), control2: point(0.20, 0.80))
+        p.addLine(to: point(0.20, 0.39))
+        p.addCurve(to: point(0.50, 0.09), control1: point(0.20, 0.20), control2: point(0.31, 0.09))
+        p.closeSubpath()
+        p.move(to: point(0.23, 0.43))
+        p.addCurve(to: point(0.77, 0.39), control1: point(0.41, 0.48), control2: point(0.63, 0.46))
+        p.move(to: point(0.50, 0.19))
+        p.addLine(to: point(0.50, 0.36))
         return p
     }
 
@@ -81,7 +83,7 @@ struct OrbitMark: Shape {
             guard let context = NSGraphicsContext.current?.cgContext else { return false }
             context.addPath(shape.cgPath)
             context.setStrokeColor(NSColor.black.cgColor)
-            context.setLineWidth(2.0)
+            context.setLineWidth(1.7)
             context.setLineCap(.round)
             context.setLineJoin(.round)
             context.strokePath()
@@ -93,22 +95,14 @@ struct OrbitMark: Shape {
     }
 }
 
-struct OrbitBackdrop: View {
-    @Environment(\.colorScheme) private var scheme
-    var body: some View {
-        ZStack {
-            LinearGradient(colors: scheme == .dark
-                ? [Color(red: 0.047, green: 0.063, blue: 0.106), Color(red: 0.137, green: 0.208, blue: 0.302)]
-                : [Color(red: 0.92, green: 0.95, blue: 0.99), Color(red: 0.79, green: 0.86, blue: 0.94)],
-                startPoint: .topLeading, endPoint: .bottomTrailing)
-            GeometryReader { geo in
-                ForEach(0..<3) { i in
-                    Ellipse().stroke(Color(red: 0.54, green: 0.69, blue: 0.87).opacity(0.12), lineWidth: 1)
-                        .frame(width: geo.size.width * (1.15 + Double(i) * 0.18), height: geo.size.height * (0.7 + Double(i) * 0.13))
-                        .rotationEffect(.degrees(-28))
-                        .position(x: geo.size.width * 0.85, y: geo.size.height * 0.95)
-                }
-            }.clipped()
-        }.allowsHitTesting(false).accessibilityHidden(true)
+enum OrbitPalette {
+    static func canvas(_ scheme: ColorScheme) -> Color {
+        scheme == .dark ? Color(red: 0.055, green: 0.075, blue: 0.115) : Color(red: 0.94, green: 0.96, blue: 0.98)
+    }
+    static func sidebar(_ scheme: ColorScheme) -> Color {
+        scheme == .dark ? Color(red: 0.085, green: 0.115, blue: 0.17) : Color(red: 0.89, green: 0.92, blue: 0.96)
+    }
+    static func accent(_ scheme: ColorScheme) -> Color {
+        scheme == .dark ? Color(red: 0.65, green: 0.79, blue: 0.96) : Color(red: 0.18, green: 0.35, blue: 0.57)
     }
 }

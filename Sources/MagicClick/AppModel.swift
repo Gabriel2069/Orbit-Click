@@ -63,6 +63,25 @@ final class AppModel: ObservableObject {
     }
 
     private let defaults = UserDefaults.standard
+    private var previewRequested = false
+    private var previewWindowActive = false
+    private var batchingPreferences = false
+
+    func setPreviewRequested(_ requested: Bool) {
+        previewRequested = requested
+        updatePreviewActivity()
+    }
+
+    func setPreviewWindowActive(_ active: Bool) {
+        previewWindowActive = active
+        updatePreviewActivity()
+    }
+
+    private func updatePreviewActivity() {
+        let active = previewRequested && previewWindowActive && persists
+        Engine.shared.setLiveUpdates(active)
+        if !active && persists && live != LiveSnapshot() { live = LiveSnapshot() }
+    }
 
     private init() {
         defaults.register(defaults: [
@@ -113,7 +132,7 @@ final class AppModel: ObservableObject {
     var persists = true
 
     private func save() {
-        guard persists else { return }
+        guard persists, !batchingPreferences else { return }
         defaults.set(enabled, forKey: "enabled")
         defaults.set(fingerClick, forKey: "fingerClick")
         defaults.set(fingerCount, forKey: "fingerCount")
@@ -155,12 +174,15 @@ final class AppModel: ObservableObject {
     }
 
     func applyPreset(_ preset: OrbitPreset) {
+        batchingPreferences = true
         fingerClick = true
         fingerCount = preset.fingers
         fingerTap = preset.tap
         chord = preset.chord
         pinchZoom = preset.zoom
         rotate = preset.rotate
+        batchingPreferences = false
+        save()
         showAction("Perfil · " + preset.title)
     }
 

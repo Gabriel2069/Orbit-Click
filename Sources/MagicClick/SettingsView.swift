@@ -3,6 +3,7 @@ import SwiftUI
 struct SettingsView: View {
     @EnvironmentObject private var model: AppModel
 
+    @Environment(\.colorScheme) private var scheme
     @AppStorage("orbitAppearance") private var appearance = "system"
     @State private var page: OrbitPage = .overview
 
@@ -150,13 +151,15 @@ struct SettingsView: View {
             }
             .formStyle(.grouped)
             .scrollContentBackground(.hidden)
-            .id(page)
-            .background(.ultraThinMaterial)
+            .background(OrbitPalette.canvas(scheme))
         }
-        .background(OrbitBackdrop())
-        .tint(Color(red: 0.46, green: 0.65, blue: 0.9))
+        .background(OrbitPalette.canvas(scheme))
+        .tint(OrbitPalette.accent(scheme))
         .preferredColorScheme(appearance == "midnight" ? .dark : (appearance == "light" ? .light : nil))
-        .frame(minWidth: 760, idealWidth: 840, minHeight: 600, idealHeight: 740)
+        .frame(minWidth: 700, idealWidth: 780, minHeight: 540, idealHeight: 650)
+        .onAppear { model.setPreviewRequested(page == .overview || page == .all) }
+        .onChange(of: page) { _, next in model.setPreviewRequested(next == .overview || next == .all) }
+        .onDisappear { model.setPreviewRequested(false) }
     }
 
     private var sidebar: some View {
@@ -189,25 +192,12 @@ struct SettingsView: View {
             Spacer()
             Label(model.mouseConnected ? "Conectado" : "Sem dispositivo", systemImage: model.mouseConnected ? "checkmark.circle" : "circle.dashed")
                 .font(.caption).foregroundStyle(.secondary)
-            Text("FAMÍLIA ORBIT").font(.system(size: 9, weight: .medium)).tracking(2).foregroundStyle(.secondary)
+            Rectangle().fill(OrbitPalette.accent(scheme).opacity(0.35)).frame(width: 28, height: 2)
+            Text("ORBIT / UTILITÁRIOS").font(.system(size: 9, weight: .medium)).tracking(1.3).foregroundStyle(.secondary)
         }
         .padding(18)
-        .frame(width: 188)
-        .background(.regularMaterial)
-    }
-}
-
-/// Fades the content out under the transparent title bar, so it does not run into the window buttons.
-private struct TitlebarFade: View {
-    var body: some View {
-        let background = Color(nsColor: .windowBackgroundColor)
-        LinearGradient(stops: [.init(color: background, location: 0), .init(color: background, location: 0.5),
-                               .init(color: background.opacity(0), location: 1)],
-                       startPoint: .top, endPoint: .bottom)
-            .frame(height: 56)
-            .ignoresSafeArea(edges: .top)
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
+        .frame(width: 172)
+        .background(OrbitPalette.sidebar(scheme))
     }
 }
 
@@ -233,11 +223,11 @@ private struct HeaderView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 14) {
-                AppIconTile(size: 52)
+                AppIconTile(size: 46)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Orbit Click")
-                        .font(.system(size: 28, weight: .semibold, design: .rounded))
-                    Text("Gestos precisos. Controle natural.")
+                        .font(.system(size: 25, weight: .semibold))
+                    Text("Controle do Magic Mouse")
                         .foregroundStyle(.secondary)
                 }
                 Spacer()
@@ -260,8 +250,8 @@ struct AppIconTile: View {
     let size: CGFloat
     var body: some View {
         OrbitMark()
-            .stroke(LinearGradient(colors: [Color(red: 0.67, green: 0.81, blue: 1), Color(red: 0.31, green: 0.46, blue: 0.67)], startPoint: .topLeading, endPoint: .bottomTrailing), style: StrokeStyle(lineWidth: size * 0.092, lineCap: .round, lineJoin: .round))
-            .padding(size * 0.16)
+            .stroke(Color(red: 0.72, green: 0.84, blue: 0.98), style: StrokeStyle(lineWidth: size * 0.085, lineCap: .round, lineJoin: .round))
+            .padding(size * 0.12)
             .frame(width: size, height: size)
             .background(RoundedRectangle(cornerRadius: size * 0.26).fill(Color(red: 0.07, green: 0.10, blue: 0.16)))
     }
@@ -335,9 +325,9 @@ private struct LivePreview: View {
                     Text(model.lastAction ?? "Nenhum gesto registrado")
                         .font(.callout.weight(.semibold))
                         .id(model.lastActionID)
-                        .transition(.push(from: .bottom))
+                        .transition(.opacity)
                 }
-                .animation(.snappy, value: model.lastActionID)
+                .animation(.easeOut(duration: 0.12), value: model.lastActionID)
                 .clipped()
             }
         }
@@ -386,7 +376,7 @@ struct MouseDiagram: View {
         Canvas { context, size in
             let body = Path(roundedRect: CGRect(origin: .zero, size: size).insetBy(dx: 1, dy: 1),
                             cornerRadius: size.width / 2 - 1, style: .circular)
-            context.fill(body, with: .linearGradient(Gradient(colors: [Color(nsColor: .controlBackgroundColor), Color(red: 0.34, green: 0.45, blue: 0.61).opacity(0.55)]), startPoint: .zero, endPoint: CGPoint(x: size.width, y: size.height)))
+            context.fill(body, with: .color(Color(nsColor: .controlBackgroundColor)))
 
             // Tint the halves; brighter while that side is pressed.
             var halves = context
@@ -421,9 +411,7 @@ struct MouseDiagram: View {
                 let center = point(for: touch, in: size)
                 let dot = Path(ellipseIn: CGRect(x: center.x - 12, y: center.y - 12, width: 24, height: 24))
                 let color = color(for: touch)
-                var glow = context
-                glow.addFilter(.shadow(color: color.opacity(0.6), radius: 5))
-                glow.fill(dot, with: .color(color))
+                context.fill(dot, with: .color(color))
                 context.stroke(dot, with: .color(.white.opacity(0.85)), lineWidth: 2)
             }
 

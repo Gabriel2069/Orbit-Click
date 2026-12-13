@@ -58,9 +58,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
 
         setUpStatusItem()
         model.refreshPermission()
-        permissionTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [model] _ in
+        permissionTimer = Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { [model] _ in
             model.refreshPermission()
         }
+        permissionTimer?.tolerance = 1
 
         if !model.trusted || !UserDefaults.standard.bool(forKey: "hasLaunched") {
             UserDefaults.standard.set(true, forKey: "hasLaunched")
@@ -163,15 +164,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             newWindow.styleMask = [.titled, .closable, .miniaturizable, .resizable]
             newWindow.titlebarAppearsTransparent = false
             newWindow.isReleasedWhenClosed = false
-            newWindow.setContentSize(NSSize(width: 840, height: 740))
-            newWindow.contentMinSize = NSSize(width: 760, height: 600)
+            newWindow.setContentSize(NSSize(width: 780, height: 650))
+            newWindow.contentMinSize = NSSize(width: 700, height: 540)
             newWindow.center()
             newWindow.delegate = self
             window = newWindow
         }
-        Engine.shared.setLiveUpdates(true)
+        if model.persists { model.refreshPermission() }
         NSApp.activate(ignoringOtherApps: true)
         window?.makeKeyAndOrderFront(nil)
+        model.setPreviewWindowActive(window?.isKeyWindow == true)
     }
 
     /// Renders the settings window to a PNG and quits. Used for the README screenshot.
@@ -481,9 +483,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path))
     }
 
+    func windowDidBecomeKey(_ notification: Notification) {
+        if model.persists { model.refreshPermission() }
+        model.setPreviewWindowActive(true)
+    }
+
+    func windowDidResignKey(_ notification: Notification) {
+        model.setPreviewWindowActive(false)
+        if model.recording != nil { model.cancelRecording() }
+    }
+
+    func windowDidMiniaturize(_ notification: Notification) {
+        model.setPreviewWindowActive(false)
+    }
+
     func windowWillClose(_ notification: Notification) {
-        Engine.shared.setLiveUpdates(false)
+        model.setPreviewWindowActive(false)
+        model.setPreviewRequested(false)
         if model.recording != nil { model.cancelRecording() }
         statusItem?.button?.appearsDisabled = !model.enabled
+        if model.persists { window = nil }
     }
 }

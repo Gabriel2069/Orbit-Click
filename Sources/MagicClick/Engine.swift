@@ -54,7 +54,7 @@ final class Engine {
 
     /// Called on the main thread with a short description of each action.
     var onAction: ((String) -> Void)?
-    /// Called on the main thread about 30 times a second while live updates are on.
+    /// Called on the main thread at most 24 times a second during motion, plus touch release, while live updates are on.
     var onLive: ((LiveSnapshot) -> Void)?
     /// Called on the main thread when a spotlight key goes down or up.
     var onSpotlightKey: ((SpotlightKey) -> Void)?
@@ -68,6 +68,9 @@ final class Engine {
     private var config = EngineConfig()
     private var liveEnabled = false
     private var lastLiveSend: TimeInterval = 0
+    private var lastLiveSnapshot: LiveSnapshot?
+    private var pendingLiveSnapshot: LiveSnapshot?
+    private var liveDeliveryScheduled = false
     private var deviceTouches: [MTDeviceRef: [Touch]] = [:]
     private var deviceIsMouse: [MTDeviceRef: Bool] = [:]
     private var rightHeld = false
@@ -165,7 +168,13 @@ final class Engine {
     }
 
     func setLiveUpdates(_ on: Bool) {
-        lock.withLock { liveEnabled = on }
+        lock.withLock {
+            guard liveEnabled != on else { return }
+            liveEnabled = on
+            lastLiveSend = 0
+            lastLiveSnapshot = nil
+            pendingLiveSnapshot = nil
+        }
     }
 
     /// Creates the event tap. Fails until the app has Accessibility permission.
@@ -371,7 +380,7 @@ final class Engine {
     /// `aspect` is the surface height divided by its width, so distances and angles match the real surface.
     func handleFrame(device: MTDeviceRef, isMouse: Bool, aspect: Float = 1, touches: [Touch]) {
         var actions: [() -> Void] = []
-        var live: LiveSnapshot?
+        var scheduleLiveDelivery = false
         let now = ProcessInfo.processInfo.systemUptime
 
         lock.withLock {
@@ -413,16 +422,34 @@ final class Engine {
                 trackTap(device: device, touches: touches, now: now, config: config, actions: &actions)
             }
 
-            if liveEnabled, isMouse, now - lastLiveSend > 1.0 / 30 || touches.isEmpty {
-                lastLiveSend = now
-                live = LiveSnapshot(touches: touches, rightHeld: rightHeld, chordActive: chordFinger != nil,
-                                    gestures: pinch?.kinds ?? [])
+            if liveEnabled, isMouse {
+                let released = touches.isEmpty && lastLiveSnapshot?.touches.isEmpty == false
+                if released || now - lastLiveSend >= 1.0 / 24 {
+                    let snapshot = LiveSnapshot(touches: touches, rightHeld: rightHeld, chordActive: chordFinger != nil,
+                                                gestures: pinch?.kinds ?? [])
+                    if snapshot != lastLiveSnapshot {
+                        lastLiveSend = now
+                        lastLiveSnapshot = snapshot
+                        pendingLiveSnapshot = snapshot
+                        if !liveDeliveryScheduled {
+                            liveDeliveryScheduled = true
+                            scheduleLiveDelivery = true
+                        }
+                    }
+                }
             }
         }
 
         actions.forEach { $0() }
-        if let live {
-            DispatchQueue.main.async { self.onLive?(live) }
+        if scheduleLiveDelivery {
+            DispatchQueue.main.async {
+                let latest: LiveSnapshot? = self.lock.withLock {
+                    self.liveDeliveryScheduled = false
+                    defer { self.pendingLiveSnapshot = nil }
+                    return self.liveEnabled ? self.pendingLiveSnapshot : nil
+                }
+                if let latest { self.onLive?(latest) }
+            }
         }
     }
 
