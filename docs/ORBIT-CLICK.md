@@ -49,3 +49,7 @@ Execução 49151245074, job 151198387940: pré-validação passou e swiftc compi
 ## 1.5.0 · Orbit Midnight Glass
 
 Revisual da janela, preservando Engine, Multitouch, Spotlight, AppModel, atualizador, bundle ID e símbolo aprovado. Navegação agrupada e flutuante, hero de Magic Mouse com monitor real, perfis em cartões, módulos de gestos e cursor, controles existentes em painéis. Componentes SwiftUI reutilizáveis em OrbitMidnight.swift, paleta canônica Deck (#0c101b, #101826, #23354d, #a7c9f6), materiais nativos apenas na sidebar e hero e fallback de transparência reduzida. Não usa API glassEffect do SDK 26, para manter o build macOS 14+/Xcode 16.4 e evitar uma mudança de toolchain. Nenhum timer ou serviço de fundo adicionado. Aparência Sistema/Midnight/Claro e todos os bindings preservados. Build/release já aprovado na 1.4.0 é mantido; validação física e comparação de consumo não realizadas.
+
+## 1.5.1 · Midnight Motion
+
+Acabamento visual da 1.5.0: hover com iluminação e borda, feedback de pressão, transição breve de página com retorno ao início da rolagem, indicador de seleção deslizante e confirmação animada dos perfis. Respeita Reduzir Movimento; não adiciona animações recorrentes. Cartões mais concisos, alerta de dois dedos separado do seletor, Atualizações em painel dedicado, prévia do cursor usa cor/estilo/opacidade configurados e recorte de destaque. Motor, atualizador e pipeline de release preservados. Validação física pendente.

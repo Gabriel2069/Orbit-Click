@@ -46,6 +46,13 @@ enum OrbitPreset: CaseIterable {
         case .games: return "3 dedos e cliques combinados, sem zoom ou rotação."
         }
     }
+    var shortDetail: String {
+        switch self {
+        case .daily: return "3 dedos · zoom e rotação"
+        case .precision: return "4 dedos · controle fino"
+        case .games: return "3 dedos · sem zoom ou giro"
+        }
+    }
     var fingers: Int { self == .precision ? 4 : 3 }
     var tap: Bool { false }
     var chord: Bool { self != .precision }

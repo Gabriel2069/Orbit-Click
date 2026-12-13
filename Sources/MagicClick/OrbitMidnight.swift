@@ -105,7 +105,53 @@ struct OrbitActionStyle: ButtonStyle {
                 }
             }
             .overlay(Capsule().strokeBorder(OrbitPalette.edge(scheme), lineWidth: 1))
-            .opacity(configuration.isPressed ? 0.76 : 1)
+            .modifier(OrbitHoverFeedback(radius: 30, pressed: configuration.isPressed, strong: prominent))
+    }
+}
+
+// Finite, interaction-driven feedback; no repeating animation or polling.
+enum OrbitMotion {
+    static let hover = Animation.easeOut(duration: 0.16)
+    static let press = Animation.easeOut(duration: 0.10)
+    static let page = Animation.easeInOut(duration: 0.20)
+}
+
+struct OrbitHoverFeedback: ViewModifier {
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.isEnabled) private var enabled
+    @State private var hovered = false
+    let radius: CGFloat
+    let pressed: Bool
+    var strong = false
+
+    func body(content: Content) -> some View {
+        let active = hovered && enabled
+        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+        content
+            .overlay {
+                shape.fill(Color.white.opacity(active ? (strong ? 0.13 : 0.045) : 0))
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+            .overlay {
+                shape.strokeBorder(OrbitPalette.accent(scheme).opacity(active ? (strong ? 0.75 : 0.46) : 0), lineWidth: 1)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+            .scaleEffect(reduceMotion ? 1 : (pressed ? 0.985 : 1))
+            .opacity(pressed && enabled ? 0.86 : 1)
+            .contentShape(shape)
+            .onHover { inside in hovered = inside }
+            .animation(reduceMotion ? nil : OrbitMotion.hover, value: active)
+            .animation(reduceMotion ? nil : OrbitMotion.press, value: pressed)
+    }
+}
+
+struct OrbitCardButtonStyle: ButtonStyle {
+    let radius: CGFloat
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.modifier(OrbitHoverFeedback(radius: radius, pressed: configuration.isPressed))
     }
 }
 
@@ -125,7 +171,11 @@ struct OrbitDeviceHalo: View {
 
 struct OrbitCursorIllustration: View {
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let ring: Bool
+    var ringColor: Color = .yellow
+    var dimColor: Color = .black
+    var dim: Double = 0.6
     var body: some View {
         ZStack {
             RoundedRectangle(cornerRadius: 15).fill(OrbitPalette.canvas(scheme))
@@ -135,15 +185,18 @@ struct OrbitCursorIllustration: View {
                         .frame(width: index == 2 ? 56 : 82, height: 5)
                 }
             }
-            if !ring {
-                RoundedRectangle(cornerRadius: 15).fill(Color.black.opacity(0.40))
+            Canvas { context, size in
+                guard !ring else { return }
+                var mask = Path(CGRect(origin: .zero, size: size))
+                mask.addEllipse(in: CGRect(x: size.width / 2 - 28, y: size.height / 2 - 28, width: 56, height: 56))
+                context.fill(mask, with: .color(dimColor.opacity(dim)), style: FillStyle(eoFill: true))
             }
-            Circle().fill(RadialGradient(colors: [OrbitPalette.accent(scheme).opacity(ring ? 0.02 : 0.45), .clear], center: .center, startRadius: 0, endRadius: 34))
-                .frame(width: 74, height: 74)
-            Circle().strokeBorder(OrbitPalette.accent(scheme).opacity(0.8), lineWidth: ring ? 3 : 1)
-                .frame(width: 54, height: 54)
+            .clipShape(RoundedRectangle(cornerRadius: 15))
+            Circle().strokeBorder(ring ? ringColor : OrbitPalette.accent(scheme).opacity(0.65), lineWidth: ring ? 3 : 1)
+                .frame(width: 56, height: 56)
             Image(systemName: "cursorarrow").font(.system(size: 23, weight: .semibold)).foregroundStyle(OrbitPalette.accent(scheme)).offset(x: 3, y: 5)
         }
         .overlay(RoundedRectangle(cornerRadius: 15).strokeBorder(OrbitPalette.edge(scheme), lineWidth: 1))
+        .animation(reduceMotion ? nil : OrbitMotion.hover, value: ring)
     }
 }

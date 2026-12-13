@@ -4,6 +4,8 @@ struct SettingsView: View {
     @EnvironmentObject private var model: AppModel
 
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Namespace private var navigationSelection
     @AppStorage("orbitAppearance") private var appearance = "system"
     @AppStorage("orbitAutomaticUpdateChecks") private var automaticUpdates = true
     @State private var page: OrbitPage = .overview
@@ -25,7 +27,7 @@ struct SettingsView: View {
                     }
                     if page == .gestures || page == .all {
                         if page == .gestures {
-                            moduleHero("Gestos", detail: "Controle cada toque do Magic Mouse.", symbol: "hand.tap", destination: .gestures)
+                            moduleHero("Gestos", detail: "Controle cada toque do Magic Mouse.", symbol: "hand.tap")
                         }
                         gesturePanels
                     }
@@ -41,7 +43,10 @@ struct SettingsView: View {
                 .frame(maxWidth: 860)
                 .frame(maxWidth: .infinity, alignment: .top)
             }
+            .id(page)
+            .transition(.opacity)
         }
+        .animation(reduceMotion ? nil : OrbitMotion.page, value: page)
         .background(OrbitWindowBackdrop())
         .tint(OrbitPalette.accent(scheme))
         .preferredColorScheme(appearance == "midnight" ? .dark : (appearance == "light" ? .light : nil))
@@ -52,6 +57,7 @@ struct SettingsView: View {
     }
 
     private func navigate(_ destination: OrbitPage) {
+        guard page != destination else { return }
         model.cancelRecording()
         page = destination
     }
@@ -123,7 +129,7 @@ struct SettingsView: View {
             HStack(alignment: .top, spacing: 10) {
                 ForEach(OrbitPreset.allCases, id: \.self) { preset in
                     Button {
-                        model.applyPreset(preset)
+                        withAnimation(reduceMotion ? nil : OrbitMotion.hover) { model.applyPreset(preset) }
                     } label: {
                         VStack(alignment: .leading, spacing: 8) {
                             HStack {
@@ -131,21 +137,22 @@ struct SettingsView: View {
                                     .font(.system(size: 21, weight: .medium))
                                     .foregroundStyle(OrbitPalette.accent(scheme))
                                 Spacer(minLength: 0)
-                                if model.matches(preset) {
-                                    Image(systemName: "checkmark.circle.fill")
-                                        .foregroundStyle(OrbitPalette.accent(scheme))
-                                }
+                                Image(systemName: "checkmark.circle.fill")
+                                    .foregroundStyle(OrbitPalette.accent(scheme))
+                                    .opacity(model.matches(preset) ? 1 : 0)
+                                    .scaleEffect(reduceMotion || model.matches(preset) ? 1 : 0.8)
                             }
                             Text(preset.title).font(.headline)
-                            Text(preset.detail).font(.caption).foregroundStyle(.secondary)
+                            Text(preset.shortDetail).font(.caption).foregroundStyle(.secondary)
                                 .fixedSize(horizontal: false, vertical: true)
                             Spacer(minLength: 0)
                         }
-                        .frame(maxWidth: .infinity, minHeight: 103, alignment: .topLeading)
+                        .frame(maxWidth: .infinity, minHeight: 108, alignment: .topLeading)
                         .padding(13)
                         .background(OrbitGlassSurface(radius: 15, selected: model.matches(preset)))
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(OrbitCardButtonStyle(radius: 15))
+                    .help(preset.detail)
                     .accessibilityAddTraits(model.matches(preset) ? .isSelected : [])
                 }
             }
@@ -171,10 +178,10 @@ struct SettingsView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(OrbitGlassSurface(radius: 16))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(OrbitCardButtonStyle(radius: 16))
     }
 
-    private func moduleHero(_ title: String, detail: String, symbol: String, destination: OrbitPage) -> some View {
+    private func moduleHero(_ title: String, detail: String, symbol: String) -> some View {
         HStack(spacing: 18) {
             OrbitModuleIcon(symbol: symbol, size: 68)
             VStack(alignment: .leading, spacing: 7) {
@@ -191,7 +198,10 @@ struct SettingsView: View {
 
     private var cursorHero: some View {
         HStack(spacing: 20) {
-            OrbitCursorIllustration(ring: model.spotlightStyle == .ring)
+            OrbitCursorIllustration(ring: model.spotlightStyle == .ring,
+                                    ringColor: Color(nsColor: model.ringColor),
+                                    dimColor: Color(nsColor: model.spotlightColor),
+                                    dim: model.spotlightDim)
                 .frame(width: 128, height: 100)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 6) {
@@ -209,7 +219,7 @@ struct SettingsView: View {
 
     private var gesturePanels: some View {
         VStack(spacing: 14) {
-OrbitPanel("Clique central", symbol: "hand.raised.fingers.spread") {
+            OrbitPanel("Clique central", symbol: "hand.raised.fingers.spread") {
                 Toggle(isOn: $model.fingerClick) {
                     VStack(alignment: .leading, spacing: 3) {
                         Text("Clique com os dedos")
@@ -228,12 +238,16 @@ OrbitPanel("Clique central", symbol: "hand.raised.fingers.spread") {
                     Text("4").tag(4)
                 } label: {
                     Text("Número de dedos")
-                    if model.fingerCount == 2 {
-                        Text("Com 2 dedos, um clique esquerdo pode virar um clique central.")
-                    }
+                    
                 }
                 .pickerStyle(.segmented)
                 .disabled(!model.fingerClick && !model.fingerTap)
+                if model.fingerCount == 2 {
+                    Label("Com 2 dedos, um clique esquerdo pode virar um clique central.", systemImage: "exclamationmark.circle")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 Toggle(isOn: $model.includeTrackpad) {
                     VStack(alignment: .leading, spacing: 3) {
                         Text("Usar também no trackpad")
@@ -284,18 +298,22 @@ OrbitPanel("Clique central", symbol: "hand.raised.fingers.spread") {
 
     private var generalPanels: some View {
         VStack(spacing: 14) {
-OrbitPanel("Geral", symbol: "gearshape") {
+            OrbitPanel("Geral", symbol: "gearshape") {
                 Picker("Aparência", selection: $appearance) {
                     Text("Sistema").tag("system")
                     Text("Midnight").tag("midnight")
                     Text("Claro").tag("light")
                 }
+                .pickerStyle(.segmented)
                 Toggle("Ativado", isOn: $model.enabled)
                 Toggle("Abrir ao iniciar sessão", isOn: $model.launchAtLogin)
+            }
+            OrbitPanel("Atualizações", symbol: "arrow.triangle.2.circlepath") {
                 Toggle("Buscar atualizações automaticamente", isOn: $automaticUpdates)
                 Button("Buscar atualizações agora…") {
                     Task { @MainActor in OrbitUpdater.shared.check(manual: true) }
                 }
+                .buttonStyle(OrbitActionStyle(prominent: true))
             }
 
             OrbitPanel("Sobre", symbol: "info.circle") {
@@ -350,17 +368,19 @@ OrbitPanel("Geral", symbol: "gearshape") {
                 OrbitModuleIcon(symbol: item.symbol, size: 27)
                 Text(item.title).font(.system(size: 13, weight: page == item ? .semibold : .regular))
                 Spacer(minLength: 0)
-                if page == item {
-                    Capsule().fill(OrbitPalette.accent(scheme)).frame(width: 3, height: 17)
-                }
+                Capsule().fill(OrbitPalette.accent(scheme)).frame(width: 3, height: 17)
+                    .opacity(page == item ? 1 : 0)
             }
             .padding(7)
             .background {
-                if page == item { OrbitGlassSurface(radius: 12, selected: true) }
+                if page == item {
+                    OrbitGlassSurface(radius: 12, selected: true)
+                        .matchedGeometryEffect(id: "orbit-navigation", in: navigationSelection)
+                }
             }
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(OrbitCardButtonStyle(radius: 12))
         .accessibilityAddTraits(page == item ? .isSelected : [])
     }
 }
@@ -466,6 +486,8 @@ private struct PermissionCard: View {
 
 private struct LivePreview: View {
     @EnvironmentObject private var model: AppModel
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         HStack(alignment: .center, spacing: 28) {
@@ -483,17 +505,17 @@ private struct LivePreview: View {
                 LegendRow(color: .purple, title: "\(model.fingerCount)+ dedos", detail: "Clique central.")
                 Text("Apoie os dedos no mouse para acompanhar os gestos.")
                     .font(.caption)
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(.secondary)
                 Divider()
                 HStack(spacing: 6) {
                     Image(systemName: "bolt.fill")
-                        .foregroundStyle(.yellow)
+                        .foregroundStyle(OrbitPalette.accent(scheme))
                     Text(model.lastAction ?? "Nenhum gesto registrado")
                         .font(.callout.weight(.semibold))
                         .id(model.lastActionID)
                         .transition(.opacity)
                 }
-                .animation(.easeOut(duration: 0.12), value: model.lastActionID)
+                .animation(reduceMotion ? nil : OrbitMotion.press, value: model.lastActionID)
                 .clipped()
             }
         }
