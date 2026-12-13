@@ -53,3 +53,7 @@ Revisual da janela, preservando Engine, Multitouch, Spotlight, AppModel, atualiz
 ## 1.5.1 · Midnight Motion
 
 Acabamento visual da 1.5.0: hover com iluminação e borda, feedback de pressão, transição breve de página com retorno ao início da rolagem, indicador de seleção deslizante e confirmação animada dos perfis. Respeita Reduzir Movimento; não adiciona animações recorrentes. Cartões mais concisos, alerta de dois dedos separado do seletor, Atualizações em painel dedicado, prévia do cursor usa cor/estilo/opacidade configurados e recorte de destaque. Motor, atualizador e pipeline de release preservados. Validação física pendente.
+
+## 1.5.2 · Midnight Finish
+
+Acabamento final de interface: casca óptica do mouse em Canvas (metal, vidro e reflexos), marcação de toque com anéis, iluminação estática das superfícies, ícones com relevo sutil, hovers com reflexo direcional, transição de página de 260 ms e seleção com mola amortecida. Controles de atalhos e valores padronizados; destaque do cursor separado de atalhos e monitores. Mantém transparência/movimento reduzidos, controles e preferências existentes, sem recursos externos ou animações recorrentes. Engine, AppModel, Multitouch, updater e pipeline de publicação intactos. Validação visual física e consumo não medidos; acabamento aproxima a referência CleanMyMac sem alegação de equivalência comprovada.

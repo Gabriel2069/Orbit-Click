@@ -44,7 +44,9 @@ struct SettingsView: View {
                 .frame(maxWidth: .infinity, alignment: .top)
             }
             .id(page)
-            .transition(.opacity)
+            .transition(reduceMotion ? .opacity : .asymmetric(
+                insertion: .opacity.combined(with: .offset(x: 0, y: 7)),
+                removal: .opacity))
         }
         .animation(reduceMotion ? nil : OrbitMotion.page, value: page)
         .background(OrbitWindowBackdrop())
@@ -106,7 +108,7 @@ struct SettingsView: View {
                     }
                     Spacer()
                     Button {
-                        model.enabled.toggle()
+                        withAnimation(reduceMotion ? nil : OrbitMotion.hover) { model.enabled.toggle() }
                     } label: {
                         Label(model.enabled ? "Pausar" : "Ativar",
                               systemImage: model.enabled ? "pause.fill" : "power")
@@ -123,19 +125,17 @@ struct SettingsView: View {
                 }
             }
             .padding(22)
-            .background(OrbitGlassSurface(radius: 24, material: true))
+            .background(OrbitGlassSurface(radius: 25, material: true))
 
             Text("Perfis rápidos").font(.title3.weight(.semibold))
             HStack(alignment: .top, spacing: 10) {
                 ForEach(OrbitPreset.allCases, id: \.self) { preset in
                     Button {
-                        withAnimation(reduceMotion ? nil : OrbitMotion.hover) { model.applyPreset(preset) }
+                        withAnimation(reduceMotion ? nil : OrbitMotion.selection) { model.applyPreset(preset) }
                     } label: {
                         VStack(alignment: .leading, spacing: 8) {
                             HStack {
-                                Image(systemName: preset.symbol)
-                                    .font(.system(size: 21, weight: .medium))
-                                    .foregroundStyle(OrbitPalette.accent(scheme))
+                                OrbitModuleIcon(symbol: preset.symbol, size: 38)
                                 Spacer(minLength: 0)
                                 Image(systemName: "checkmark.circle.fill")
                                     .foregroundStyle(OrbitPalette.accent(scheme))
@@ -147,7 +147,7 @@ struct SettingsView: View {
                                 .fixedSize(horizontal: false, vertical: true)
                             Spacer(minLength: 0)
                         }
-                        .frame(maxWidth: .infinity, minHeight: 108, alignment: .topLeading)
+                        .frame(maxWidth: .infinity, minHeight: 112, alignment: .topLeading)
                         .padding(13)
                         .background(OrbitGlassSurface(radius: 15, selected: model.matches(preset)))
                     }
@@ -475,7 +475,7 @@ private struct PermissionCard: View {
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                 Button("Abrir ajustes de Acessibilidade") { model.requestAccessibility() }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(OrbitActionStyle(prominent: true))
             }
         }
         .padding(.vertical, 4)
@@ -492,7 +492,7 @@ private struct LivePreview: View {
     var body: some View {
         HStack(alignment: .center, spacing: 28) {
             MouseDiagram(live: model.live, middleCount: model.fingerCount)
-                .frame(width: 112, height: 196)
+                .frame(width: 120, height: 202)
                 .padding(18)
                 .background(OrbitDeviceHalo())
                 .accessibilityElement(children: .ignore)
@@ -564,11 +564,34 @@ struct MouseDiagram: View {
         Canvas { context, size in
             let body = Path(roundedRect: CGRect(origin: .zero, size: size).insetBy(dx: 1, dy: 1),
                             cornerRadius: size.width / 2 - 1, style: .circular)
-            context.fill(body, with: .linearGradient(Gradient(colors: [Color(red: 0.78, green: 0.86, blue: 0.96), Color(red: 0.26, green: 0.34, blue: 0.47)]), startPoint: .zero, endPoint: CGPoint(x: size.width, y: size.height)))
+            // A layered optical shell: metal rim, luminous glass face and restrained specular reflections.
+            let w = size.width
+            let h = size.height
+            let rim = Gradient(stops: [
+                .init(color: Color(red: 0.92, green: 0.96, blue: 1), location: 0),
+                .init(color: Color(red: 0.48, green: 0.60, blue: 0.76), location: 0.27),
+                .init(color: Color(red: 0.18, green: 0.25, blue: 0.38), location: 0.55),
+                .init(color: Color(red: 0.60, green: 0.73, blue: 0.88), location: 0.82),
+                .init(color: Color(red: 0.27, green: 0.35, blue: 0.49), location: 1)
+            ])
+            context.fill(body, with: .linearGradient(rim, startPoint: .zero, endPoint: CGPoint(x: w, y: h)))
+            let face = Path(roundedRect: CGRect(origin: .zero, size: size).insetBy(dx: 4, dy: 4),
+                            cornerRadius: w / 2 - 4, style: .circular)
+            let faceGradient = Gradient(stops: [
+                .init(color: Color(red: 0.89, green: 0.94, blue: 0.99), location: 0),
+                .init(color: Color(red: 0.67, green: 0.76, blue: 0.88), location: 0.34),
+                .init(color: Color(red: 0.47, green: 0.58, blue: 0.73), location: 0.73),
+                .init(color: Color(red: 0.33, green: 0.42, blue: 0.57), location: 1)
+            ])
+            context.fill(face, with: .linearGradient(faceGradient, startPoint: CGPoint(x: w * 0.18, y: 0),
+                                                     endPoint: CGPoint(x: w * 0.8, y: h)))
+            context.fill(face, with: .radialGradient(Gradient(colors: [Color.white.opacity(0.44), .clear]),
+                                                     center: CGPoint(x: w * 0.27, y: h * 0.18),
+                                                     startRadius: 0, endRadius: w * 0.94))
 
             // Tint the halves; brighter while that side is pressed.
             var halves = context
-            halves.clip(to: body)
+            halves.clip(to: face)
             let half = size.width / 2
             if let gestureColor {
                 halves.fill(body, with: .color(gestureColor.opacity(0.3)))
@@ -582,10 +605,17 @@ struct MouseDiagram: View {
             }
 
             var divider = Path()
-            divider.move(to: CGPoint(x: half, y: 6))
-            divider.addLine(to: CGPoint(x: half, y: size.height * 0.45))
-            context.stroke(divider, with: .color(.secondary.opacity(0.4)), lineWidth: 1)
-            context.stroke(body, with: .color(.white.opacity(0.6)), lineWidth: 1.5)
+            divider.move(to: CGPoint(x: half, y: 12))
+            divider.addLine(to: CGPoint(x: half, y: size.height * 0.42))
+            context.stroke(divider, with: .color(Color.black.opacity(0.17)), style: StrokeStyle(lineWidth: 1, lineCap: .round))
+            context.stroke(face, with: .color(.white.opacity(0.34)), lineWidth: 1)
+            context.stroke(body, with: .color(.white.opacity(0.48)), lineWidth: 1)
+            var reflection = Path()
+            reflection.move(to: CGPoint(x: w * 0.13, y: h * 0.44))
+            reflection.addQuadCurve(to: CGPoint(x: w * 0.43, y: h * 0.052), control: CGPoint(x: w * 0.06, y: h * 0.10))
+            context.stroke(reflection, with: .linearGradient(Gradient(colors: [.clear, .white.opacity(0.7)]),
+                                                              startPoint: CGPoint(x: 0, y: h * 0.45), endPoint: CGPoint(x: w * 0.4, y: 0)),
+                           style: StrokeStyle(lineWidth: 1.6, lineCap: .round))
 
             // Join the two fingers, so the zoom or the turn is easy to see.
             if !live.gestures.isEmpty, live.touches.count == 2 {
@@ -597,10 +627,14 @@ struct MouseDiagram: View {
 
             for touch in live.touches {
                 let center = point(for: touch, in: size)
-                let dot = Path(ellipseIn: CGRect(x: center.x - 12, y: center.y - 12, width: 24, height: 24))
                 let color = color(for: touch)
-                context.fill(dot, with: .color(color))
-                context.stroke(dot, with: .color(.white.opacity(0.85)), lineWidth: 2)
+                let ring = Path(ellipseIn: CGRect(x: center.x - 13, y: center.y - 13, width: 26, height: 26))
+                let dot = Path(ellipseIn: CGRect(x: center.x - 9, y: center.y - 9, width: 18, height: 18))
+                context.fill(ring, with: .color(color.opacity(0.24)))
+                context.stroke(ring, with: .color(color.opacity(0.9)), lineWidth: 1)
+                context.fill(dot, with: .radialGradient(Gradient(colors: [.white.opacity(0.9), color]),
+                                                        center: CGPoint(x: center.x - 3, y: center.y - 4), startRadius: 0, endRadius: 13))
+                context.stroke(dot, with: .color(.white.opacity(0.72)), lineWidth: 1)
             }
 
             // Say which buttons are down right now.
@@ -621,7 +655,7 @@ struct MouseDiagram: View {
             }
 
             let label = live.touches.isEmpty ? "Sem toque" : "\(live.touches.count) dedo\(live.touches.count == 1 ? "" : "s")"
-            context.draw(Text(label).font(.caption2.weight(.medium)).foregroundStyle(Color.black.opacity(0.75)),
+            context.draw(Text(label).font(.caption2.weight(.semibold)).foregroundStyle(Color.white.opacity(0.94)),
                          at: CGPoint(x: half, y: size.height * 0.88))
         }
     }
@@ -649,7 +683,10 @@ struct MouseDiagram: View {
         let textSize = label.measure(in: CGSize(width: 200, height: 50))
         let rect = CGRect(x: center.x - textSize.width / 2 - 5, y: center.y - textSize.height / 2 - 2.5,
                           width: textSize.width + 10, height: textSize.height + 5)
-        context.fill(Path(roundedRect: rect, cornerRadius: rect.height / 2), with: .color(color))
+        let badge = Path(roundedRect: rect, cornerRadius: rect.height / 2)
+        context.fill(badge, with: .linearGradient(Gradient(colors: [color.opacity(0.94), color.opacity(0.72)]),
+                                                  startPoint: rect.origin, endPoint: CGPoint(x: rect.maxX, y: rect.maxY)))
+        context.stroke(badge, with: .color(.white.opacity(0.28)), lineWidth: 1)
         context.draw(label, at: center)
     }
 }
@@ -661,6 +698,7 @@ private struct SpotlightSection: View {
     @State private var screens = NSScreen.screens
 
     var body: some View {
+        VStack(spacing: 14) {
         OrbitPanel("Destaque", symbol: "light.max") {
             Toggle(isOn: $model.spotlightOn) {
                 VStack(alignment: .leading, spacing: 3) {
@@ -689,22 +727,30 @@ private struct SpotlightSection: View {
                     Text("Um anel se expande a cada clique: azul para o esquerdo, laranja para o direito e roxo para o central.").font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 }
             }
+        }
+        OrbitPanel("Atalhos e captura", symbol: "keyboard") {
             KeyRecorderRow(role: .spotlightToggle, title: "Atalho de ativação",
                            detail: "Alterne o destaque com uma tecla ou até três, como ⌃⌥S.")
             KeyRecorderRow(role: .spotlightHold, title: "Atalho temporário",
                            detail: "Mostre o destaque apenas enquanto mantiver o atalho pressionado.")
             KeyRecorderRow(role: .windowShot, title: "Atalho de captura",
                            detail: "Capture a janela sob o cursor com o destaque. Na primeira vez, autorize a gravação de tela.")
+        }
+        OrbitPanel("Monitores", symbol: "display") {
             ForEach(screens, id: \.self) { screen in
                 Toggle(isOn: shows(screen)) {
-                    Label(screen.localizedName, systemImage: "display")
-                    Text("\(Int(screen.frame.width)) × \(Int(screen.frame.height)) pt")
+                    VStack(alignment: .leading, spacing: 3) {
+                        Label(screen.localizedName, systemImage: "display")
+                        Text("\(Int(screen.frame.width)) × \(Int(screen.frame.height)) pt")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
                 }
             }
             Divider().opacity(0.35)
             Text("Capturas e compartilhamentos de tela inteira incluem o destaque. O compartilhamento de uma janela isolada não o inclui.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
+        }
         }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didChangeScreenParametersNotification)) { _ in
             screens = NSScreen.screens
@@ -733,10 +779,7 @@ private struct ValueSlider: View {
         LabeledContent {
             HStack(spacing: 10) {
                 Slider(value: $value, in: range)
-                Text(text)
-                    .monospacedDigit()
-                    .foregroundStyle(.secondary)
-                    .frame(width: 52, alignment: .trailing)
+                OrbitValueBadge(text: text)
             }
         } label: {
             Text(title)
@@ -762,28 +805,31 @@ private struct KeyRecorderRow: View {
                     isRecording ? model.cancelRecording() : model.startRecording(role)
                 } label: {
                     Text(isRecording ? "Pressione uma tecla…" : (key?.name ?? "Definir atalho"))
-                        .font(.body.weight(.medium))
-                        .frame(minWidth: 140)
+                        .font(.system(size: 12, weight: .medium))
+                        .frame(minWidth: 112)
                 }
-                .buttonStyle(.bordered)
-                .tint(isRecording ? .accentColor : nil)
+                .buttonStyle(OrbitShortcutButtonStyle(recording: isRecording))
                 if key != nil, !isRecording {
                     Button {
                         model[keyPath: role.keyPath] = nil
                     } label: {
                         Image(systemName: "xmark.circle.fill")
                     }
-                    .buttonStyle(.borderless)
+                    .buttonStyle(OrbitCardButtonStyle(radius: 7))
                     .foregroundStyle(.secondary)
                     .help("Remover atalho")
                 }
             }
             .disabled(!model.tapRunning)
         } label: {
-            Text(title)
-            Text(isRecording
-                 ? "Pressione uma tecla ou até três em conjunto. Para modificadoras, pressione e solte. Esc cancela."
-                 : detail)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title).font(.system(size: 13, weight: .medium))
+                Text(isRecording
+                     ? "Pressione uma tecla ou até três em conjunto. Para modificadoras, pressione e solte. Esc cancela."
+                     : detail)
+                    .font(.caption).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
     }
 }
