@@ -5,6 +5,7 @@ struct SettingsView: View {
 
     @Environment(\.colorScheme) private var scheme
     @AppStorage("orbitAppearance") private var appearance = "system"
+    @AppStorage("orbitAutomaticUpdateChecks") private var automaticUpdates = true
     @State private var page: OrbitPage = .overview
 
     var body: some View {
@@ -132,6 +133,10 @@ struct SettingsView: View {
                 }
                 Toggle("Ativado", isOn: $model.enabled)
                 Toggle("Abrir ao iniciar sessão", isOn: $model.launchAtLogin)
+                Toggle("Buscar atualizações automaticamente", isOn: $automaticUpdates)
+                Button("Buscar atualizações agora…") {
+                    Task { @MainActor in OrbitUpdater.shared.check(manual: true) }
+                }
             } header: {
                 SectionTitle("Geral", symbol: "gearshape")
             }

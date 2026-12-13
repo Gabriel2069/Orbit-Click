@@ -29,3 +29,7 @@ Após validar, execute `./scripts/build.sh install` se desejar substituir a inst
 - Perfil rápido persiste/aplica uma vez, sem modificar os atalhos.
 
 Verificar em macOS: build, ícone em 16/18 px, mudança de aparência, foco/minimização/fechamento, gestos, Spotlight liga/desliga e captura. Comparar CPU e memória física com Monitor de Atividade, em repouso e durante gestos, com a mesma configuração. Não há números de economia medidos ainda.
+
+## 1.4.0 · Atualizações
+
+Busca automática diária (timer leve de 6 h, verificação limitada a uma vez por dia) ou manual no menu/Ajustes. O usuário aprova instalação e reinício. O ZIP vem exclusivamente da release estável deste fork, com SHA-256 informado pela API GitHub, tamanho, versão, bundle ID e assinatura verificados. O GitHub/TLS é a raiz de confiança; assinatura ad hoc não comprova a identidade do editor independentemente. Helper local substitui a instalação na mesma pasta com backup e restauração em caso de falha de troca/abertura. Não usa sudo nem modifica preferências. A pasta precisa ser gravável. Acessibilidade pode precisar ser renovada após atualizações ad hoc. Workflow publica DMG universal, ZIP e checksums apenas após compilação e verificações de pacote. Teste real entre versões ainda necessário.

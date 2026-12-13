@@ -62,6 +62,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             model.refreshPermission()
         }
         permissionTimer?.tolerance = 1
+        Task { @MainActor in OrbitUpdater.shared.start() }
 
         if !model.trusted || !UserDefaults.standard.bool(forKey: "hasLaunched") {
             UserDefaults.standard.set(true, forKey: "hasLaunched")
@@ -131,6 +132,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         let settings = NSMenuItem(title: "Ajustes…", action: #selector(openSettings), keyEquivalent: ",")
         settings.target = self
         menu.addItem(settings)
+        let update = NSMenuItem(title: "Buscar atualizações…", action: #selector(checkUpdates), keyEquivalent: "")
+        update.target = self
+        menu.addItem(update)
         menu.addItem(.separator())
 
         menu.addItem(NSMenuItem(title: "Encerrar Orbit Click", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
@@ -148,6 +152,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
 
     @objc private func toggleSpotlight() {
         model.spotlightOn.toggle()
+    }
+
+    @objc private func checkUpdates() {
+        Task { @MainActor in OrbitUpdater.shared.check(manual: true) }
     }
 
     @objc private func openSettings() {

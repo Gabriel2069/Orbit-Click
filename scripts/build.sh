@@ -19,6 +19,7 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN" "$APP/Contents/MacOS/MagicClick"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 cp build/OrbitClick.icns "$APP/Contents/Resources/AppIcon.icns"
+cp Resources/orbit-update.sh "$APP/Contents/Resources/orbit-update.sh"
 
 IDENTITY="${SIGN_IDENTITY:--}"
 if [ "$IDENTITY" = "-" ]; then
