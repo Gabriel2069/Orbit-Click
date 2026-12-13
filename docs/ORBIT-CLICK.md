@@ -41,3 +41,7 @@ Repositório renomeado para Gabriel2069/Orbit-Click. URLs de atualização e con
 ### Correção da compilação universal
 
 Job 151197788715: runner Intel iniciou, checkout e plist passaram, SwiftPM/XCBuild falhou com `SWIFT_VERSION '' is unsupported` e tarefas duplicadas. Build de distribuição agora compila arm64 e x86_64 separadamente via swiftc, com Swift 5 explícito e alvo macOS 14; lipo reúne e verifica ambos os binários. Manifesto SwiftPM usa modo de linguagem no nível do pacote. Etapas de CI separadas para diagnóstico. Nenhuma verificação de código/empacotamento foi removida.
+
+### Correção da verificação lipo
+
+Execução 49151245074, job 151198387940: pré-validação passou e swiftc compilou arm64 e x86_64, com apenas avisos de isolamento de actor em código de demonstração. A união dos binários não apresentou erro; a verificação subsequente falhou porque o caminho do arquivo vinha depois de -verify_arch e foi interpretado como arquitetura. Corrigida a ordem em ambos os comandos de verificação, conforme uso emitido pelo lipo do Xcode 16.4. Assinatura, ícone, DMG e publicação ainda dependem da execução subsequente.

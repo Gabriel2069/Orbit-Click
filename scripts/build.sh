@@ -22,7 +22,7 @@ for ARCH in arm64 x86_64; do
 done
 BIN="build/bin/MagicClick"
 lipo -create build/bin/MagicClick-arm64 build/bin/MagicClick-x86_64 -output "$BIN"
-lipo -verify_arch arm64 x86_64 "$BIN"
+lipo "$BIN" -verify_arch arm64 x86_64
 
 swift scripts/make-icon.swift
 iconutil -c icns build/AppIcon.iconset -o build/OrbitClick.icns
