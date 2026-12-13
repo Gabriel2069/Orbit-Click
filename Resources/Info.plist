@@ -3,23 +3,23 @@
 <plist version="1.0">
 <dict>
 	<key>CFBundleDevelopmentRegion</key>
-	<string>en</string>
+	<string>pt_BR</string>
 	<key>CFBundleDisplayName</key>
-	<string>MagicClick</string>
+	<string>Orbit Click</string>
 	<key>CFBundleExecutable</key>
 	<string>MagicClick</string>
 	<key>CFBundleIconFile</key>
 	<string>AppIcon</string>
 	<key>CFBundleIdentifier</key>
-	<string>io.github.codefi.MagicClick</string>
+	<string>io.github.gabriel2069.OrbitClick</string>
 	<key>CFBundleName</key>
-	<string>MagicClick</string>
+	<string>Orbit Click</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>1.2.0</string>
+	<string>1.3.0</string>
 	<key>CFBundleVersion</key>
-	<string>4</string>
+	<string>5</string>
 	<key>LSApplicationCategoryType</key>
 	<string>public.app-category.utilities</string>
 	<key>LSMinimumSystemVersion</key>

@@ -1,0 +1,17 @@
+name: Orbit Click · macOS verification
+on:
+  push:
+    branches: [orbit-click/ptbr-midnight]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: swift --version
+      - run: swift build -c release
+      - run: swift scripts/make-icon.swift && iconutil -c icns build/AppIcon.iconset -o build/OrbitClick.icns
+      - run: plutil -lint Resources/Info.plist

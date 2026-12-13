@@ -3,8 +3,14 @@ import SwiftUI
 struct SettingsView: View {
     @EnvironmentObject private var model: AppModel
 
+    @AppStorage("orbitAppearance") private var appearance = "system"
+    @State private var page: OrbitPage = .overview
+
     var body: some View {
-        Form {
+        HStack(spacing: 0) {
+            sidebar
+            Divider().opacity(0.25)
+            Form {
             Section {
                 HeaderView()
             }
@@ -15,103 +21,179 @@ struct SettingsView: View {
                 }
             }
 
-            Section {
-                LivePreview()
-            } header: {
-                SectionTitle("Live view", symbol: "dot.radiowaves.left.and.right")
+            if page == .overview || page == .all {
+                Section {
+                    LivePreview()
+                } header: {
+                    SectionTitle("Monitor de gestos", symbol: "dot.radiowaves.left.and.right")
+                }
+                Section {
+                    ForEach(OrbitPreset.allCases, id: \.self) { preset in
+                        Button {
+                            model.applyPreset(preset)
+                        } label: {
+                            HStack {
+                                Label(preset.title, systemImage: preset.symbol)
+                                Spacer()
+                                if model.matches(preset) {
+                                    Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+                                }
+                            }
+                        }
+                        .buttonStyle(.plain)
+                        Text(preset.detail).font(.caption).foregroundStyle(.secondary)
+                    }
+                } header: {
+                    SectionTitle("Perfis rápidos", symbol: "slider.horizontal.3")
+                } footer: {
+                    Text("Os perfis alteram apenas os gestos, sem apagar os atalhos configurados.")
+                }
             }
 
+            if page == .gestures || page == .all {
             Section {
                 Toggle(isOn: $model.fingerClick) {
-                    Text("Click with fingers")
-                    Text("Press the mouse with \(model.fingerCount) or more fingers on it.")
+                    Text("Clique com os dedos")
+                    Text("Pressione o mouse com \(model.fingerCount) dedos ou mais.")
                 }
                 Toggle(isOn: $model.fingerTap) {
-                    Text("Tap with fingers")
-                    Text("Quickly tap \(model.fingerCount) fingers without pressing. Lift them all together.")
+                    Text("Toque sem pressionar")
+                    Text("Toque rapidamente com \(model.fingerCount) dedos e retire-os juntos.")
                 }
                 Picker(selection: $model.fingerCount) {
                     Text("2").tag(2)
                     Text("3").tag(3)
                     Text("4").tag(4)
                 } label: {
-                    Text("Number of fingers")
+                    Text("Número de dedos")
                     if model.fingerCount == 2 {
-                        Text("⚠️ With 2, a normal left click becomes a middle click when another finger rests on the mouse.")
+                        Text("Com 2 dedos, um clique esquerdo pode virar um clique central.")
                     }
                 }
                 .pickerStyle(.segmented)
                 .disabled(!model.fingerClick && !model.fingerTap)
                 Toggle(isOn: $model.includeTrackpad) {
-                    Text("Also on trackpad")
-                    Text("Use the same finger click and tap on the trackpad.")
+                    Text("Usar também no trackpad")
+                    Text("Aplique os mesmos gestos ao trackpad.")
                 }
                 .disabled(!model.fingerClick && !model.fingerTap)
             } header: {
-                SectionTitle("Middle click with fingers", symbol: "hand.raised.fingers.spread")
+                SectionTitle("Clique central", symbol: "hand.raised.fingers.spread")
             }
 
             Section {
-                KeyRecorderRow(role: .middle, title: "Keyboard key",
-                               detail: "Hold the key to hold the middle button. Use one key, like F5 or right ⌥, or up to 3 keys together, like ⌃⌥M or ⌃⌥.")
+                KeyRecorderRow(role: .middle, title: "Atalho de teclado",
+                               detail: "Segure a tecla para manter o botão central pressionado. Use uma tecla ou até três em conjunto, como ⌃⌥M.")
                 Picker(selection: $model.extraButton) {
-                    Text("Off").tag(0)
-                    Text("Button 4 (back)").tag(3)
-                    Text("Button 5 (forward)").tag(4)
+                    Text("Desativado").tag(0)
+                    Text("Botão 4 (voltar)").tag(3)
+                    Text("Botão 5 (avançar)").tag(4)
                 } label: {
-                    Text("Extra mouse button")
-                    Text("For other mice with side buttons. The Magic Mouse has none.")
+                    Text("Botão adicional")
+                    Text("Para mouses com botões laterais.")
                 }
             } header: {
-                SectionTitle("Middle click with a key or button", symbol: "keyboard")
+                SectionTitle("Atalhos do clique central", symbol: "keyboard")
             }
 
             Section {
                 Toggle(isOn: $model.chord) {
-                    Text("Touch the left side to left-click")
-                    Text("Hold the right click. Then touch the left half with another finger. The left button stays down until you lift that finger.")
+                    Text("Clique esquerdo simultâneo")
+                    Text("Mantenha o clique direito pressionado e toque o lado esquerdo com outro dedo. Solte o dedo para liberar o clique esquerdo.")
                 }
             } header: {
-                SectionTitle("Left click while right is held", symbol: "rectangle.split.2x1")
+                SectionTitle("Cliques combinados", symbol: "rectangle.split.2x1")
             }
 
             Section {
                 Toggle(isOn: $model.pinchZoom) {
-                    Text("Pinch to zoom")
-                    Text("Move two fingers apart or together on the mouse. Apps zoom where the pointer is, like with a trackpad pinch.")
+                    Text("Zoom com pinça")
+                    Text("Aproxime ou afaste dois dedos para ampliar ou reduzir sob o cursor.")
                 }
                 Toggle(isOn: $model.rotate) {
-                    Text("Rotate")
-                    Text("Turn two fingers on the mouse, like turning a dial. Works in apps like Maps, Preview and Photos.")
+                    Text("Rotação")
+                    Text("Gire dois dedos, como um seletor circular. Funciona em Mapas, Fotos e Pré-Visualização.")
                 }
             } header: {
-                SectionTitle("Zoom and rotate", symbol: "arrow.up.left.and.arrow.down.right")
+                SectionTitle("Zoom e rotação", symbol: "arrow.up.left.and.arrow.down.right")
             }
 
-            SpotlightSection()
-
+            }
+            if page == .pointer || page == .all {
+                SpotlightSection()
+            }
+            if page == .general || page == .all {
             Section {
-                Toggle("Enabled", isOn: $model.enabled)
-                Toggle("Open at login", isOn: $model.launchAtLogin)
+                Picker("Aparência", selection: $appearance) {
+                    Text("Sistema").tag("system")
+                    Text("Midnight").tag("midnight")
+                    Text("Claro").tag("light")
+                }
+                Toggle("Ativado", isOn: $model.enabled)
+                Toggle("Abrir ao iniciar sessão", isOn: $model.launchAtLogin)
             } header: {
-                SectionTitle("General", symbol: "gearshape")
+                SectionTitle("Geral", symbol: "gearshape")
             }
 
             Section {
                 HStack {
-                    Link(destination: URL(string: "https://github.com/codeFi/MagicClick")!) {
-                        Label("Source on GitHub", systemImage: "chevron.left.forwardslash.chevron.right")
+                    Link(destination: URL(string: "https://github.com/Gabriel2069/MagicClick")!) {
+                        Label("Código-fonte", systemImage: "chevron.left.forwardslash.chevron.right")
                     }
                     Spacer()
-                    Text("Version \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "dev")")
+                    Text("Versão \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "dev")")
                         .foregroundStyle(.secondary)
-                    Button("Quit") { NSApp.terminate(nil) }
+                    Button("Encerrar") { NSApp.terminate(nil) }
                 }
             }
+            }
+            }
+            .formStyle(.grouped)
+            .scrollContentBackground(.hidden)
+            .id(page)
+            .background(.ultraThinMaterial)
         }
-        .formStyle(.grouped)
-        .overlay(alignment: .top) { TitlebarFade() }
-        .frame(minWidth: 520, idealWidth: 580, minHeight: 560, idealHeight: 820)
+        .background(OrbitBackdrop())
+        .tint(Color(red: 0.46, green: 0.65, blue: 0.9))
+        .preferredColorScheme(appearance == "midnight" ? .dark : (appearance == "light" ? .light : nil))
+        .frame(minWidth: 760, idealWidth: 840, minHeight: 600, idealHeight: 740)
+    }
+
+    private var sidebar: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(spacing: 9) {
+                AppIconTile(size: 34)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("ORBIT").font(.system(size: 11, weight: .semibold)).tracking(2)
+                    Text("Click").font(.title3.weight(.semibold))
+                }
+            }
+            .padding(.bottom, 14)
+            ForEach(OrbitPage.allCases, id: \.self) { item in
+                Button {
+                    model.cancelRecording()
+                    page = item
+                } label: {
+                    HStack(spacing: 10) {
+                        Image(systemName: item.symbol).frame(width: 20)
+                        Text(item.title).font(.system(size: 13, weight: page == item ? .semibold : .regular))
+                        Spacer(minLength: 0)
+                    }
+                    .padding(10)
+                    .background(RoundedRectangle(cornerRadius: 11).fill(page == item ? Color.accentColor.opacity(0.19) : Color.clear))
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(page == item ? .isSelected : [])
+            }
+            Spacer()
+            Label(model.mouseConnected ? "Conectado" : "Sem dispositivo", systemImage: model.mouseConnected ? "checkmark.circle" : "circle.dashed")
+                .font(.caption).foregroundStyle(.secondary)
+            Text("FAMÍLIA ORBIT").font(.system(size: 9, weight: .medium)).tracking(2).foregroundStyle(.secondary)
+        }
+        .padding(18)
+        .frame(width: 188)
+        .background(.regularMaterial)
     }
 }
 
@@ -153,41 +235,35 @@ private struct HeaderView: View {
             HStack(spacing: 14) {
                 AppIconTile(size: 52)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("MagicClick")
-                        .font(.title2.weight(.bold))
-                    Text("Middle click, chord click, gestures and a spotlight for the Magic Mouse")
+                    Text("Orbit Click")
+                        .font(.system(size: 28, weight: .semibold, design: .rounded))
+                    Text("Gestos precisos. Controle natural.")
                         .foregroundStyle(.secondary)
                 }
                 Spacer()
-                Toggle("Enabled", isOn: $model.enabled)
+                Toggle("Ativado", isOn: $model.enabled)
                     .toggleStyle(.switch)
                     .labelsHidden()
                     .controlSize(.large)
             }
             HStack(spacing: 8) {
-                StatusPill(ok: model.trusted, text: model.trusted ? "Accessibility on" : "Needs Accessibility")
-                StatusPill(ok: model.mouseConnected, text: model.mouseConnected ? "Magic Mouse connected" : "No Magic Mouse")
-                StatusPill(ok: model.enabled, text: model.enabled ? "Active" : "Paused")
+                StatusPill(ok: model.trusted, text: model.trusted ? "Acesso autorizado" : "Requer acesso")
+                StatusPill(ok: model.mouseConnected, text: model.mouseConnected ? "Mouse conectado" : "Sem Magic Mouse")
+                StatusPill(ok: model.enabled, text: model.enabled ? "Ativo" : "Pausado")
             }
         }
-        .padding(.vertical, 4)
+        .padding(12)
     }
 }
 
 struct AppIconTile: View {
     let size: CGFloat
-
     var body: some View {
-        RoundedRectangle(cornerRadius: size * 0.26, style: .continuous)
-            .fill(LinearGradient(colors: [Color(red: 0.36, green: 0.42, blue: 1.0), Color(red: 0.62, green: 0.33, blue: 0.96)],
-                                 startPoint: .topLeading, endPoint: .bottomTrailing))
-            .overlay {
-                Image(systemName: "computermouse.fill")
-                    .font(.system(size: size * 0.5, weight: .medium))
-                    .foregroundStyle(.white)
-            }
+        OrbitMark()
+            .stroke(LinearGradient(colors: [Color(red: 0.67, green: 0.81, blue: 1), Color(red: 0.31, green: 0.46, blue: 0.67)], startPoint: .topLeading, endPoint: .bottomTrailing), style: StrokeStyle(lineWidth: size * 0.092, lineCap: .round, lineJoin: .round))
+            .padding(size * 0.16)
             .frame(width: size, height: size)
-            .shadow(color: .black.opacity(0.15), radius: 3, y: 1)
+            .background(RoundedRectangle(cornerRadius: size * 0.26).fill(Color(red: 0.07, green: 0.10, blue: 0.16)))
     }
 }
 
@@ -218,13 +294,13 @@ private struct PermissionCard: View {
                 .font(.system(size: 28))
                 .foregroundStyle(.orange)
             VStack(alignment: .leading, spacing: 8) {
-                Text("Allow Accessibility access")
+                Text("Autorize a Acessibilidade")
                     .font(.headline)
-                Text("MagicClick needs this to change clicks and to read the key you choose. Go to System Settings → Privacy & Security → Accessibility and turn on MagicClick. This window updates by itself.")
+                Text("O Orbit Click precisa dessa permissão para modificar cliques e ler os atalhos configurados. Abra Ajustes do Sistema > Privacidade e Segurança > Acessibilidade e autorize o app.")
                     .font(.callout)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
-                Button("Open Accessibility Settings") { model.requestAccessibility() }
+                Button("Abrir ajustes de Acessibilidade") { model.requestAccessibility() }
                     .buttonStyle(.borderedProminent)
             }
         }
@@ -242,21 +318,21 @@ private struct LivePreview: View {
             MouseDiagram(live: model.live, middleCount: model.fingerCount)
                 .frame(width: 112, height: 196)
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel("Magic Mouse live view")
+                .accessibilityLabel("Monitor do Magic Mouse")
                 .accessibilityValue(liveDescription)
                 .accessibilityAddTraits(.updatesFrequently)
             VStack(alignment: .leading, spacing: 10) {
-                LegendRow(color: .blue, title: "Left half", detail: "Left click. While right is held, touch here to left-click.")
-                LegendRow(color: .orange, title: "Right half", detail: "Right click.")
-                LegendRow(color: .purple, title: "\(model.fingerCount)+ fingers", detail: "Middle click.")
-                Text("Rest your fingers on the Magic Mouse to see them here.")
+                LegendRow(color: .blue, title: "Lado esquerdo", detail: "Clique esquerdo, inclusive com o direito pressionado.")
+                LegendRow(color: .orange, title: "Lado direito", detail: "Clique direito.")
+                LegendRow(color: .purple, title: "\(model.fingerCount)+ dedos", detail: "Clique central.")
+                Text("Apoie os dedos no mouse para acompanhar os gestos.")
                     .font(.caption)
                     .foregroundStyle(.tertiary)
                 Divider()
                 HStack(spacing: 6) {
                     Image(systemName: "bolt.fill")
                         .foregroundStyle(.yellow)
-                    Text(model.lastAction ?? "No clicks yet")
+                    Text(model.lastAction ?? "Nenhum gesto registrado")
                         .font(.callout.weight(.semibold))
                         .id(model.lastActionID)
                         .transition(.push(from: .bottom))
@@ -272,12 +348,12 @@ private struct LivePreview: View {
     /// What VoiceOver reads for the mouse drawing.
     private var liveDescription: String {
         let touches = model.live.touches
-        var parts = [touches.isEmpty ? "No fingers" : "\(touches.count) finger\(touches.count == 1 ? "" : "s") on the mouse"]
-        if model.live.rightHeld { parts.append("right button held") }
-        if model.live.chordActive { parts.append("left button pressed") }
-        if model.live.gestures.contains(.zoom) { parts.append("zooming") }
-        if model.live.gestures.contains(.rotate) { parts.append("rotating") }
-        if !model.live.rightHeld, touches.count >= model.fingerCount { parts.append("a click now is a middle click") }
+        var parts = [touches.isEmpty ? "Sem toque" : "\(touches.count) dedo\(touches.count == 1 ? "" : "s") sobre o mouse"]
+        if model.live.rightHeld { parts.append("botão direito pressionado") }
+        if model.live.chordActive { parts.append("botão esquerdo pressionado") }
+        if model.live.gestures.contains(.zoom) { parts.append("aplicando zoom") }
+        if model.live.gestures.contains(.rotate) { parts.append("girando") }
+        if !model.live.rightHeld, touches.count >= model.fingerCount { parts.append("próximo clique central") }
         return parts.joined(separator: ", ")
     }
 }
@@ -310,7 +386,7 @@ struct MouseDiagram: View {
         Canvas { context, size in
             let body = Path(roundedRect: CGRect(origin: .zero, size: size).insetBy(dx: 1, dy: 1),
                             cornerRadius: size.width / 2 - 1, style: .circular)
-            context.fill(body, with: .color(Color(nsColor: .controlBackgroundColor)))
+            context.fill(body, with: .linearGradient(Gradient(colors: [Color(nsColor: .controlBackgroundColor), Color(red: 0.34, green: 0.45, blue: 0.61).opacity(0.55)]), startPoint: .zero, endPoint: CGPoint(x: size.width, y: size.height)))
 
             // Tint the halves; brighter while that side is pressed.
             var halves = context
@@ -354,21 +430,21 @@ struct MouseDiagram: View {
             // Say which buttons are down right now.
             let badgeY = size.height * 0.62
             if let gestureColor {
-                let names = [live.gestures.contains(.zoom) ? "ZOOM" : nil, live.gestures.contains(.rotate) ? "ROTATE" : nil]
+                let names = [live.gestures.contains(.zoom) ? "ZOOM" : nil, live.gestures.contains(.rotate) ? "GIRO" : nil]
                 drawBadge(names.compactMap { $0 }.joined(separator: " + "), color: gestureColor,
                           at: CGPoint(x: half, y: badgeY), in: context)
             } else if isMiddle {
-                drawBadge("MIDDLE", color: .purple, at: CGPoint(x: half, y: badgeY), in: context)
+                drawBadge("CENTRAL", color: .purple, at: CGPoint(x: half, y: badgeY), in: context)
             } else {
                 if live.chordActive {
-                    drawBadge("LEFT", color: .blue, at: CGPoint(x: half / 2 + 2, y: badgeY), in: context)
+                    drawBadge("ESQ.", color: .blue, at: CGPoint(x: half / 2 + 2, y: badgeY), in: context)
                 }
                 if live.rightHeld {
-                    drawBadge("RIGHT", color: .orange, at: CGPoint(x: half * 1.5 - 2, y: badgeY), in: context)
+                    drawBadge("DIR.", color: .orange, at: CGPoint(x: half * 1.5 - 2, y: badgeY), in: context)
                 }
             }
 
-            let label = live.touches.isEmpty ? "No fingers" : "\(live.touches.count) finger\(live.touches.count == 1 ? "" : "s")"
+            let label = live.touches.isEmpty ? "Sem toque" : "\(live.touches.count) dedo\(live.touches.count == 1 ? "" : "s")"
             context.draw(Text(label).font(.caption2.weight(.medium)).foregroundStyle(.secondary),
                          at: CGPoint(x: half, y: size.height * 0.88))
         }
@@ -411,34 +487,34 @@ private struct SpotlightSection: View {
     var body: some View {
         Section {
             Toggle(isOn: $model.spotlightOn) {
-                Text("Show spotlight")
-                Text("Darkens the screen around the pointer, or draws a ring around it, so people can follow it in a demo or a recording.")
+                Text("Mostrar destaque")
+                Text("Escureça a tela ao redor do cursor ou desenhe um anel para apresentações e gravações.")
             }
-            Picker("Style", selection: $model.spotlightStyle) {
-                Text("Spotlight").tag(SpotlightStyle.spotlight)
-                Text("Ring").tag(SpotlightStyle.ring)
+            Picker("Estilo", selection: $model.spotlightStyle) {
+                Text("Destaque").tag(SpotlightStyle.spotlight)
+                Text("Anel").tag(SpotlightStyle.ring)
             }
             .pickerStyle(.segmented)
-            ValueSlider(title: "Size", value: $model.spotlightSize, range: 80...600, text: "\(Int(model.spotlightSize)) pt")
+            ValueSlider(title: "Tamanho", value: $model.spotlightSize, range: 80...600, text: "\(Int(model.spotlightSize)) pt")
             if model.spotlightStyle == .spotlight {
-                ValueSlider(title: "Opacity", value: $model.spotlightDim, range: 0.1...0.95,
+                ValueSlider(title: "Opacidade", value: $model.spotlightDim, range: 0.1...0.95,
                             text: "\(Int((model.spotlightDim * 100).rounded())) %")
-                ValueSlider(title: "Soft edge", value: $model.spotlightSoftness, range: 0...150,
+                ValueSlider(title: "Borda suave", value: $model.spotlightSoftness, range: 0...150,
                             text: "\(Int(model.spotlightSoftness)) pt")
-                ColorPicker("Overlay color", selection: color(\.spotlightColor), supportsOpacity: false)
+                ColorPicker("Cor da sombra", selection: color(\.spotlightColor), supportsOpacity: false)
             } else {
-                ColorPicker("Ring color", selection: color(\.ringColor), supportsOpacity: false)
+                ColorPicker("Cor do anel", selection: color(\.ringColor), supportsOpacity: false)
             }
             Toggle(isOn: $model.spotlightPulse) {
-                Text("Pulse on click")
-                Text("A ring grows on each click, so people see when you click: blue left, orange right, purple middle.")
+                Text("Pulso ao clicar")
+                Text("Um anel se expande a cada clique: azul para o esquerdo, laranja para o direito e roxo para o central.")
             }
-            KeyRecorderRow(role: .spotlightToggle, title: "On/off key",
-                           detail: "Press the key to turn the spotlight on or off. One key or up to 3 keys together, like ⌃⌥S.")
-            KeyRecorderRow(role: .spotlightHold, title: "Hold key",
-                           detail: "Shows the spotlight only while you hold the key. Point at something, then let go. One key or up to 3 keys together.")
-            KeyRecorderRow(role: .windowShot, title: "Window screenshot key",
-                           detail: "Saves the window under the pointer with the spotlight, where macOS saves screenshots. One key or up to 3 keys together. The first time, macOS asks for Screen Recording permission.")
+            KeyRecorderRow(role: .spotlightToggle, title: "Atalho de ativação",
+                           detail: "Alterne o destaque com uma tecla ou até três, como ⌃⌥S.")
+            KeyRecorderRow(role: .spotlightHold, title: "Atalho temporário",
+                           detail: "Mostre o destaque apenas enquanto mantiver o atalho pressionado.")
+            KeyRecorderRow(role: .windowShot, title: "Atalho de captura",
+                           detail: "Capture a janela sob o cursor com o destaque. Na primeira vez, autorize a gravação de tela.")
             ForEach(screens, id: \.self) { screen in
                 Toggle(isOn: shows(screen)) {
                     Label(screen.localizedName, systemImage: "display")
@@ -446,9 +522,9 @@ private struct SpotlightSection: View {
                 }
             }
         } header: {
-            SectionTitle("Spotlight", symbol: "light.max")
+            SectionTitle("Destaque", symbol: "light.max")
         } footer: {
-            Text("Screenshots, recordings and whole-screen sharing show the spotlight. A screenshot or a share of one window shows only that window, without the spotlight.")
+            Text("Capturas e compartilhamentos de tela inteira incluem o destaque. O compartilhamento de uma janela isolada não o inclui.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
@@ -507,7 +583,7 @@ private struct KeyRecorderRow: View {
                 Button {
                     isRecording ? model.cancelRecording() : model.startRecording(role)
                 } label: {
-                    Text(isRecording ? "Press a key…" : (key?.name ?? "Click to set"))
+                    Text(isRecording ? "Pressione uma tecla…" : (key?.name ?? "Definir atalho"))
                         .font(.body.weight(.medium))
                         .frame(minWidth: 140)
                 }
@@ -521,14 +597,14 @@ private struct KeyRecorderRow: View {
                     }
                     .buttonStyle(.borderless)
                     .foregroundStyle(.secondary)
-                    .help("Remove key")
+                    .help("Remover atalho")
                 }
             }
             .disabled(!model.tapRunning)
         } label: {
             Text(title)
             Text(isRecording
-                 ? "Press a key or up to 3 keys together, for example F6, ⌃⌥S or ⌃⌥. For modifiers only, press them together, then let go. Esc cancels."
+                 ? "Pressione uma tecla ou até três em conjunto. Para modificadoras, pressione e solte. Esc cancela."
                  : detail)
         }
     }

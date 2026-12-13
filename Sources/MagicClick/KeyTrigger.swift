@@ -29,7 +29,7 @@ struct KeyTrigger: Codable, Equatable {
     }
 
     static func modifier(code: Int) -> KeyTrigger {
-        KeyTrigger(kind: .modifier, code: code, modifiers: 0, name: modifierNames[code] ?? "Modifier \(code)")
+        KeyTrigger(kind: .modifier, code: code, modifiers: 0, name: modifierNames[code] ?? "Modificadora \(code)")
     }
 
     /// `codes` are the modifier keys that were down together.
@@ -40,7 +40,7 @@ struct KeyTrigger: Codable, Equatable {
     }
 
     static func media(code: Int) -> KeyTrigger {
-        KeyTrigger(kind: .media, code: code, modifiers: 0, name: mediaNames[code] ?? "Special key \(code)")
+        KeyTrigger(kind: .media, code: code, modifiers: 0, name: mediaNames[code] ?? "Tecla especial \(code)")
     }
 
     // Device-dependent flag bits tell left and right modifiers apart.
@@ -66,29 +66,29 @@ struct KeyTrigger: Codable, Equatable {
     ]
 
     static let modifierNames: [Int: String] = [
-        59: "Left ⌃ Control", 62: "Right ⌃ Control",
-        56: "Left ⇧ Shift", 60: "Right ⇧ Shift",
-        55: "Left ⌘ Command", 54: "Right ⌘ Command",
-        58: "Left ⌥ Option", 61: "Right ⌥ Option",
-        63: "fn / 🌐 Globe",
+        59: "⌃ Control esquerda", 62: "⌃ Control direita",
+        56: "⇧ Shift esquerda", 60: "⇧ Shift direita",
+        55: "⌘ Command esquerda", 54: "⌘ Command direita",
+        58: "⌥ Option esquerda", 61: "⌥ Option direita",
+        63: "fn / Globo",
     ]
 
     static let mediaNames: [Int: String] = [
-        0: "Volume Up", 1: "Volume Down", 2: "Brightness Up", 3: "Brightness Down",
-        5: "Help", 7: "Mute", 10: "Eject", 16: "Play/Pause", 17: "Next Track",
-        18: "Previous Track", 19: "Fast Forward", 20: "Rewind",
-        21: "Keyboard Light Up", 22: "Keyboard Light Down", 23: "Keyboard Light Toggle",
+        0: "Aumentar volume", 1: "Diminuir volume", 2: "Aumentar brilho", 3: "Diminuir brilho",
+        5: "Ajuda", 7: "Silenciar", 10: "Ejetar", 16: "Reproduzir/pausar", 17: "Próxima faixa",
+        18: "Faixa anterior", 19: "Avançar", 20: "Retroceder",
+        21: "Aumentar luz do teclado", 22: "Diminuir luz do teclado", 23: "Alternar luz do teclado",
     ]
 
     private static let specialKeyNames: [Int: String] = [
         122: "F1", 120: "F2", 99: "F3", 118: "F4", 96: "F5", 97: "F6", 98: "F7", 100: "F8",
         101: "F9", 109: "F10", 103: "F11", 111: "F12", 105: "F13", 107: "F14", 113: "F15",
         106: "F16", 64: "F17", 79: "F18", 80: "F19", 90: "F20",
-        36: "Return", 48: "Tab", 49: "Space", 51: "Delete", 53: "Esc", 117: "Forward Delete",
-        115: "Home", 119: "End", 116: "Page Up", 121: "Page Down",
-        123: "←", 124: "→", 125: "↓", 126: "↑", 114: "Help", 76: "Enter", 71: "Clear",
-        160: "Mission Control", 131: "Launchpad", 177: "Spotlight", 176: "Dictation",
-        178: "Do Not Disturb", 179: "🌐 Globe",
+        36: "Return", 48: "Tab", 49: "Espaço", 51: "Delete", 53: "Esc", 117: "Apagar à frente",
+        115: "Home", 119: "End", 116: "Página anterior", 121: "Próxima página",
+        123: "←", 124: "→", 125: "↓", 126: "↑", 114: "Ajuda", 76: "Enter", 71: "Limpar",
+        160: "Mission Control", 131: "Launchpad", 177: "Spotlight", 176: "Ditado",
+        178: "Não Perturbe", 179: "Globo",
     ]
 
     private static func symbols(for flags: CGEventFlags) -> String {
@@ -105,7 +105,7 @@ struct KeyTrigger: Codable, Equatable {
         if let char = typedCharacter(code), !char.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             return char.uppercased()
         }
-        return "Key \(code)"
+        return "Tecla \(code)"
     }
 
     /// Asks the current keyboard layout which character a key code types.

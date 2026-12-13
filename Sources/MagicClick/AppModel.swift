@@ -149,6 +149,21 @@ final class AppModel: ObservableObject {
         data.flatMap { try? NSKeyedUnarchiver.unarchivedObject(ofClass: NSColor.self, from: $0) }
     }
 
+    func matches(_ preset: OrbitPreset) -> Bool {
+        fingerClick && fingerCount == preset.fingers && fingerTap == preset.tap &&
+        chord == preset.chord && pinchZoom == preset.zoom && rotate == preset.rotate
+    }
+
+    func applyPreset(_ preset: OrbitPreset) {
+        fingerClick = true
+        fingerCount = preset.fingers
+        fingerTap = preset.tap
+        chord = preset.chord
+        pinchZoom = preset.zoom
+        rotate = preset.rotate
+        showAction("Perfil · " + preset.title)
+    }
+
     func showAction(_ text: String) {
         lastAction = text
         lastActionID += 1

@@ -11,16 +11,14 @@ APP=build/MagicClick.app
 swift build -c release --arch arm64 --arch x86_64
 BIN="$(swift build -c release --arch arm64 --arch x86_64 --show-bin-path)/MagicClick"
 
-if [ ! -f Resources/AppIcon.icns ]; then
-    swift scripts/make-icon.swift
-    iconutil -c icns build/AppIcon.iconset -o Resources/AppIcon.icns
-fi
+swift scripts/make-icon.swift
+iconutil -c icns build/AppIcon.iconset -o build/OrbitClick.icns
 
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN" "$APP/Contents/MacOS/MagicClick"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
-cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
+cp build/OrbitClick.icns "$APP/Contents/Resources/AppIcon.icns"
 
 IDENTITY="${SIGN_IDENTITY:--}"
 if [ "$IDENTITY" = "-" ]; then

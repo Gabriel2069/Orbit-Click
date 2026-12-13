@@ -77,7 +77,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
 
     private func setUpStatusItem() {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-        item.button?.image = NSImage(systemSymbolName: "computermouse.fill", accessibilityDescription: "MagicClick")
+        item.button?.image = OrbitMark.menuImage()
+        item.button?.toolTip = "Orbit Click"
         let menu = NSMenu()
         menu.delegate = self
         item.menu = menu
@@ -87,39 +88,56 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
 
-        let title = NSMenuItem(title: "MagicClick", action: nil, keyEquivalent: "")
+        let title = NSMenuItem(title: "Orbit Click", action: nil, keyEquivalent: "")
         title.isEnabled = false
         menu.addItem(title)
 
         let status: String
         if !model.trusted {
-            status = "Needs Accessibility permission"
+            status = "Requer permissão de Acessibilidade"
         } else if !model.enabled {
-            status = "Paused"
+            status = "Pausado"
         } else {
-            status = model.mouseConnected ? "Active · Magic Mouse connected" : "Active · no Magic Mouse found"
+            status = model.mouseConnected ? "Ativo · Magic Mouse conectado" : "Ativo · sem Magic Mouse"
         }
         let statusLine = NSMenuItem(title: status, action: nil, keyEquivalent: "")
         statusLine.isEnabled = false
         menu.addItem(statusLine)
         menu.addItem(.separator())
 
-        let toggle = NSMenuItem(title: "Enabled", action: #selector(toggleEnabled), keyEquivalent: "")
+        let toggle = NSMenuItem(title: "Ativado", action: #selector(toggleEnabled), keyEquivalent: "")
         toggle.target = self
         toggle.state = model.enabled ? .on : .off
         menu.addItem(toggle)
 
-        let spotlight = NSMenuItem(title: "Spotlight", action: #selector(toggleSpotlight), keyEquivalent: "")
+        let spotlight = NSMenuItem(title: "Destaque do cursor", action: #selector(toggleSpotlight), keyEquivalent: "")
         spotlight.target = self
         spotlight.state = model.spotlightOn ? .on : .off
         menu.addItem(spotlight)
 
-        let settings = NSMenuItem(title: "Settings…", action: #selector(openSettings), keyEquivalent: ",")
+        let profiles = NSMenuItem(title: "Perfis rápidos", action: nil, keyEquivalent: "")
+        let profileMenu = NSMenu()
+        for (index, preset) in OrbitPreset.allCases.enumerated() {
+            let item = NSMenuItem(title: preset.title, action: #selector(selectPreset(_:)), keyEquivalent: "")
+            item.tag = index
+            item.target = self
+            item.state = model.matches(preset) ? .on : .off
+            profileMenu.addItem(item)
+        }
+        profiles.submenu = profileMenu
+        menu.addItem(profiles)
+
+        let settings = NSMenuItem(title: "Ajustes…", action: #selector(openSettings), keyEquivalent: ",")
         settings.target = self
         menu.addItem(settings)
         menu.addItem(.separator())
 
-        menu.addItem(NSMenuItem(title: "Quit MagicClick", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
+        menu.addItem(NSMenuItem(title: "Encerrar Orbit Click", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
+    }
+
+    @objc private func selectPreset(_ sender: NSMenuItem) {
+        guard OrbitPreset.allCases.indices.contains(sender.tag) else { return }
+        model.applyPreset(OrbitPreset.allCases[sender.tag])
     }
 
     @objc private func toggleEnabled() {
@@ -141,11 +159,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         if window == nil {
             let hosting = NSHostingController(rootView: SettingsView().environmentObject(model))
             let newWindow = NSWindow(contentViewController: hosting)
-            newWindow.title = "MagicClick"
-            newWindow.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
-            newWindow.titlebarAppearsTransparent = true
+            newWindow.title = "Orbit Click"
+            newWindow.styleMask = [.titled, .closable, .miniaturizable, .resizable]
+            newWindow.titlebarAppearsTransparent = false
             newWindow.isReleasedWhenClosed = false
-            newWindow.setContentSize(NSSize(width: 580, height: 820))
+            newWindow.setContentSize(NSSize(width: 840, height: 740))
+            newWindow.contentMinSize = NSSize(width: 760, height: 600)
             newWindow.center()
             newWindow.delegate = self
             window = newWindow
@@ -168,11 +187,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             if demo == "chord" {
                 model.live = LiveSnapshot(touches: [Touch(id: 1, x: 0.27, y: 0.72), Touch(id: 2, x: 0.73, y: 0.7)],
                                           rightHeld: true, chordActive: true)
-                model.showAction("Left click · while right is held")
+                model.showAction("Clique esquerdo · com o direito pressionado")
             } else {
                 model.live = LiveSnapshot(touches: [Touch(id: 1, x: 0.24, y: 0.7), Touch(id: 2, x: 0.5, y: 0.77),
                                                     Touch(id: 3, x: 0.76, y: 0.7)])
-                model.showAction("Middle click · 3 fingers")
+                model.showAction("Clique central · 3 dedos")
             }
         }
         if demo == "all" {
@@ -226,18 +245,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             ([left], false, false, [], nil, 0.25, middleCaption),
             ([left, top], false, false, [], nil, 0.25, middleCaption),
             ([left, top, right], false, false, [], nil, 0.7, middleCaption),
-            ([left, top, right], false, false, [], "Middle click · 3 fingers", 1.8, "Middle click!"),
+            ([left, top, right], false, false, [], "Clique central · 3 dedos", 1.8, "Middle click!"),
             ([], false, false, [], nil, 0.6, chordCaption),
             ([right], false, false, [], nil, 0.5, chordCaption),
             ([right], true, false, [], nil, 0.9, chordCaption),
-            ([chordLeft, right], true, true, [], "Left click · while right is held", 2.0, "Left and right at the same time!"),
+            ([chordLeft, right], true, true, [], "Clique esquerdo · com o direito pressionado", 2.0, "Left and right at the same time!"),
             ([right], true, false, [], nil, 0.6, "Lift the finger to release the left button"),
             ([pinchA(0), pinchB(0)], false, false, [], nil, 0.7, zoomCaption),
-            ([pinchA(1), pinchB(1)], false, false, [.zoom], "Pinch to zoom", 0.3, zoomCaption),
+            ([pinchA(1), pinchB(1)], false, false, [.zoom], "Zoom com pinça", 0.3, zoomCaption),
             ([pinchA(2), pinchB(2)], false, false, [.zoom], nil, 0.3, zoomCaption),
             ([pinchA(3), pinchB(3)], false, false, [.zoom], nil, 1.6, "Zoom where the pointer is, like a trackpad"),
             ([turnA(0), turnB(0)], false, false, [], nil, 0.7, rotateCaption),
-            ([turnA(1), turnB(1)], false, false, [.rotate], "Rotate", 0.3, rotateCaption),
+            ([turnA(1), turnB(1)], false, false, [.rotate], "Rotação", 0.3, rotateCaption),
             ([turnA(2), turnB(2)], false, false, [.rotate], nil, 0.3, rotateCaption),
             ([turnA(3), turnB(3)], false, false, [.rotate], nil, 1.6, "Rotate maps, photos and PDFs"),
             ([], false, false, [], nil, 0.6, "Or pick any key as the middle button"),
@@ -370,19 +389,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         let frames = 14
         for i in 1...frames {
             let t = ease(Double(i) / Double(frames))
-            steps.append(Step(touches: fingers(30, 0.12 + 0.2 * t), gestures: [.zoom], action: "Pinch to zoom", seconds: 0.07,
+            steps.append(Step(touches: fingers(30, 0.12 + 0.2 * t), gestures: [.zoom], action: "Zoom com pinça", seconds: 0.07,
                               caption: "Spread two fingers to zoom in", zoom: pow(3.5, t)))
         }
         steps[steps.count - 1].seconds = 1.0
-        steps.append(Step(action: "Pinch to zoom", seconds: 0.4, caption: "It zooms where the pointer is", zoom: 3.5))
+        steps.append(Step(action: "Zoom com pinça", seconds: 0.4, caption: "It zooms where the pointer is", zoom: 3.5))
         steps.append(Step(touches: fingers(20, 0.26), seconds: 0.5, caption: "Turn two fingers to rotate", zoom: 3.5))
         for i in 1...frames {
             let t = ease(Double(i) / Double(frames))
-            steps.append(Step(touches: fingers(20 + 70 * t, 0.26), gestures: [.rotate], action: "Rotate", seconds: 0.07,
+            steps.append(Step(touches: fingers(20 + 70 * t, 0.26), gestures: [.rotate], action: "Rotação", seconds: 0.07,
                               caption: "Turn two fingers to rotate", zoom: 3.5, heading: 70 * t))
         }
         steps[steps.count - 1].seconds = 1.0
-        steps.append(Step(action: "Rotate", seconds: 0.4, caption: "Zoom and rotate at the same time", zoom: 3.5, heading: 70))
+        steps.append(Step(action: "Rotação", seconds: 0.4, caption: "Zoom and rotate at the same time", zoom: 3.5, heading: 70))
         steps.append(Step(touches: fingers(100, 0.3), seconds: 0.5, caption: "Zoom and rotate at the same time", zoom: 3.5, heading: 70))
         for i in 1...frames {
             let t = ease(Double(i) / Double(frames))

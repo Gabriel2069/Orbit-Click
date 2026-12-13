@@ -14,12 +14,12 @@ enum WindowShot {
     static func capture() {
         guard CGPreflightScreenCaptureAccess() else {
             CGRequestScreenCaptureAccess()
-            onResult?("Allow Screen Recording for MagicClick, then quit and open it again")
+            onResult?("Autorize a gravação de tela para o Orbit Click, encerre e reabra o app.")
             return
         }
         let pointer = CGEvent(source: nil)?.location ?? .zero
         guard let target = windowID(at: pointer) else {
-            onResult?("No window under the pointer")
+            onResult?("Nenhuma janela sob o cursor")
             return
         }
         let spotlight = Spotlight.shared.windowNumbers
@@ -28,10 +28,10 @@ enum WindowShot {
                 let url = try await save(target, spotlight: spotlight, pointer: pointer)
                 NSSound(contentsOfFile: "/System/Library/Components/CoreAudio.component/Contents/SharedSupport/SystemSounds/system/Screen Capture.aif",
                         byReference: true)?.play()
-                onResult?("Window screenshot · \(url.deletingPathExtension().lastPathComponent)")
+                onResult?("Captura · \(url.deletingPathExtension().lastPathComponent)")
             } catch {
                 NSLog("MagicClick: window screenshot failed: \(error)")
-                onResult?("Window screenshot failed")
+                onResult?("Falha ao capturar a janela")
             }
         }
     }

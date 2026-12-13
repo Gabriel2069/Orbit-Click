@@ -309,7 +309,7 @@ final class Engine {
         if config.fingerClick, fingers >= config.fingerCount {
             convertedButton = Self.button(of: type)
             convert(event, to: .otherMouseDown)
-            report("Middle click · \(fingers) fingers")
+            report("Clique central · \(fingers) dedos")
             return event
         }
         if type == .rightMouseDown {
@@ -363,7 +363,7 @@ final class Engine {
         guard down != keyMiddleDown else { return }
         keyMiddleDown = down
         post(down ? .otherMouseDown : .otherMouseUp, button: .center, hiding: Self.hiddenFlags(trigger))
-        if down, let trigger { report("Middle click · \(trigger.name)") }
+        if down, let trigger { report("Clique central · \(trigger.name)") }
     }
 
     // MARK: Multitouch
@@ -391,7 +391,7 @@ final class Engine {
                             chordFinger = touch.id
                             actions.append {
                                 self.post(.leftMouseDown, button: .left)
-                                self.report("Left click · while right is held")
+                                self.report("Clique esquerdo · com o direito pressionado")
                             }
                             break
                         }
@@ -435,7 +435,7 @@ final class Engine {
                 actions.append {
                     self.post(.otherMouseDown, button: .center)
                     self.post(.otherMouseUp, button: .center)
-                    self.report("Middle click · \(config.fingerCount)-finger tap")
+                    self.report("Clique central · toque com \(config.fingerCount) dedos")
                 }
             }
             return
@@ -516,7 +516,7 @@ final class Engine {
             current.lastDistance = distance
             actions.append {
                 self.postGesture(.zoom, .began, 0)
-                self.report("Pinch to zoom")
+                self.report("Zoom com pinça")
             }
         }
 
@@ -531,7 +531,7 @@ final class Engine {
             current.lastAngle = angle
             actions.append {
                 self.postGesture(.rotate, .began, 0)
-                self.report("Rotate")
+                self.report("Rotação")
             }
         }
     }
