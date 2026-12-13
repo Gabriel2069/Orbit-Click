@@ -97,12 +97,19 @@ struct OrbitMark: Shape {
 
 enum OrbitPalette {
     static func canvas(_ scheme: ColorScheme) -> Color {
-        scheme == .dark ? Color(red: 0.055, green: 0.075, blue: 0.115) : Color(red: 0.94, green: 0.96, blue: 0.98)
+        scheme == .dark ? Color(red: 0.047, green: 0.063, blue: 0.106) : Color(red: 0.94, green: 0.96, blue: 0.98)
     }
     static func sidebar(_ scheme: ColorScheme) -> Color {
-        scheme == .dark ? Color(red: 0.085, green: 0.115, blue: 0.17) : Color(red: 0.89, green: 0.92, blue: 0.96)
+        scheme == .dark ? Color(red: 0.063, green: 0.094, blue: 0.149) : Color(red: 0.89, green: 0.92, blue: 0.96)
     }
     static func accent(_ scheme: ColorScheme) -> Color {
-        scheme == .dark ? Color(red: 0.65, green: 0.79, blue: 0.96) : Color(red: 0.18, green: 0.35, blue: 0.57)
+        scheme == .dark ? Color(red: 0.655, green: 0.788, blue: 0.965) : Color(red: 0.18, green: 0.35, blue: 0.57)
     }
+    static func panel(_ scheme: ColorScheme) -> Color {
+        scheme == .dark ? Color(red: 0.09, green: 0.13, blue: 0.19) : Color(red: 0.98, green: 0.985, blue: 0.995)
+    }
+    static func edge(_ scheme: ColorScheme) -> Color {
+        scheme == .dark ? Color(red: 0.65, green: 0.79, blue: 0.96).opacity(0.27) : Color(red: 0.24, green: 0.39, blue: 0.57).opacity(0.25)
+    }
+
 }

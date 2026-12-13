@@ -45,3 +45,7 @@ Job 151197788715: runner Intel iniciou, checkout e plist passaram, SwiftPM/XCBui
 ### Correção da verificação lipo
 
 Execução 49151245074, job 151198387940: pré-validação passou e swiftc compilou arm64 e x86_64, com apenas avisos de isolamento de actor em código de demonstração. A união dos binários não apresentou erro; a verificação subsequente falhou porque o caminho do arquivo vinha depois de -verify_arch e foi interpretado como arquitetura. Corrigida a ordem em ambos os comandos de verificação, conforme uso emitido pelo lipo do Xcode 16.4. Assinatura, ícone, DMG e publicação ainda dependem da execução subsequente.
+
+## 1.5.0 · Orbit Midnight Glass
+
+Revisual da janela, preservando Engine, Multitouch, Spotlight, AppModel, atualizador, bundle ID e símbolo aprovado. Navegação agrupada e flutuante, hero de Magic Mouse com monitor real, perfis em cartões, módulos de gestos e cursor, controles existentes em painéis. Componentes SwiftUI reutilizáveis em OrbitMidnight.swift, paleta canônica Deck (#0c101b, #101826, #23354d, #a7c9f6), materiais nativos apenas na sidebar e hero e fallback de transparência reduzida. Não usa API glassEffect do SDK 26, para manter o build macOS 14+/Xcode 16.4 e evitar uma mudança de toolchain. Nenhum timer ou serviço de fundo adicionado. Aparência Sistema/Midnight/Claro e todos os bindings preservados. Build/release já aprovado na 1.4.0 é mantido; validação física e comparação de consumo não realizadas.

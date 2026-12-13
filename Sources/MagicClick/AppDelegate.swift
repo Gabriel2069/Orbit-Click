@@ -172,8 +172,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             newWindow.styleMask = [.titled, .closable, .miniaturizable, .resizable]
             newWindow.titlebarAppearsTransparent = false
             newWindow.isReleasedWhenClosed = false
-            newWindow.setContentSize(NSSize(width: 780, height: 650))
-            newWindow.contentMinSize = NSSize(width: 700, height: 540)
+            newWindow.setContentSize(NSSize(width: 900, height: 710))
+            newWindow.contentMinSize = NSSize(width: 760, height: 560)
             newWindow.center()
             newWindow.delegate = self
             window = newWindow

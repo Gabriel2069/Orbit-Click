@@ -8,59 +8,219 @@ struct SettingsView: View {
     @AppStorage("orbitAutomaticUpdateChecks") private var automaticUpdates = true
     @State private var page: OrbitPage = .overview
 
+    private var currentProfile: String {
+        OrbitPreset.allCases.first(where: { model.matches($0) })?.title ?? "Personalizado"
+    }
+
     var body: some View {
         HStack(spacing: 0) {
             sidebar
-            Divider().opacity(0.25)
-            Form {
-            Section {
-                HeaderView()
+                .padding(12)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 18) {
+                    pageHeading
+                    if !model.trusted { OrbitPanel("Permissões", symbol: "lock.shield") { PermissionCard() } }
+                    if page == .overview || page == .all {
+                        overview
+                    }
+                    if page == .gestures || page == .all {
+                        if page == .gestures {
+                            moduleHero("Gestos", detail: "Controle cada toque do Magic Mouse.", symbol: "hand.tap", destination: .gestures)
+                        }
+                        gesturePanels
+                    }
+                    if page == .pointer || page == .all {
+                        if page == .pointer { cursorHero }
+                        SpotlightSection()
+                    }
+                    if page == .general || page == .all { generalPanels }
+                }
+                .padding(.horizontal, 26)
+                .padding(.top, 24)
+                .padding(.bottom, 28)
+                .frame(maxWidth: 860)
+                .frame(maxWidth: .infinity, alignment: .top)
             }
+        }
+        .background(OrbitWindowBackdrop())
+        .tint(OrbitPalette.accent(scheme))
+        .preferredColorScheme(appearance == "midnight" ? .dark : (appearance == "light" ? .light : nil))
+        .frame(minWidth: 760, idealWidth: 900, minHeight: 560, idealHeight: 710)
+        .onAppear { model.setPreviewRequested(page == .overview || page == .all) }
+        .onChange(of: page) { _, next in model.setPreviewRequested(next == .overview || next == .all) }
+        .onDisappear { model.setPreviewRequested(false) }
+    }
 
-            if !model.trusted {
-                Section {
-                    PermissionCard()
+    private func navigate(_ destination: OrbitPage) {
+        model.cancelRecording()
+        page = destination
+    }
+
+    private var pageHeading: some View {
+        HStack(alignment: .center, spacing: 12) {
+            VStack(alignment: .leading, spacing: 5) {
+                Text(page.title)
+                    .font(.system(size: 30, weight: .semibold, design: .default))
+                Text(pageSubtitle)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 8)
+            HStack(spacing: 7) {
+                Circle().fill(model.enabled && model.trusted ? Color(red: 0.35, green: 0.79, blue: 0.70) : Color.orange)
+                    .frame(width: 7, height: 7)
+                Text(!model.trusted ? "Requer acesso" : (model.enabled ? "Ativo" : "Pausado"))
+                    .font(.caption.weight(.medium))
+            }
+            .padding(.horizontal, 12).padding(.vertical, 8)
+            .background(Capsule().fill(OrbitPalette.panel(scheme)))
+            .overlay(Capsule().strokeBorder(OrbitPalette.edge(scheme), lineWidth: 1))
+        }
+    }
+
+    private var pageSubtitle: String {
+        switch page {
+        case .overview: return "Seu Magic Mouse, com mais possibilidades."
+        case .gestures: return "Cliques, toques e movimentos."
+        case .pointer: return "Destaque, anel e captura de tela."
+        case .general: return "Preferências e atualizações."
+        case .all: return "Todas as ferramentas e preferências."
+        }
+    }
+
+    private var overview: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: 16) {
+                HStack(alignment: .top) {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("Magic Mouse").font(.system(size: 26, weight: .semibold))
+                        Label(model.mouseConnected ? "Conectado" : "Aguardando dispositivo",
+                              systemImage: model.mouseConnected ? "checkmark.circle" : "circle.dashed")
+                            .font(.subheadline).foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    Button {
+                        model.enabled.toggle()
+                    } label: {
+                        Label(model.enabled ? "Pausar" : "Ativar",
+                              systemImage: model.enabled ? "pause.fill" : "power")
+                            .frame(minWidth: 72)
+                    }
+                    .buttonStyle(OrbitActionStyle(prominent: true))
+                }
+                LivePreview()
+                HStack {
+                    Label("Perfil: \(currentProfile)", systemImage: "slider.horizontal.3").font(.caption.weight(.medium))
+                    Spacer()
+                    Button("Configurar gestos") { navigate(.gestures) }
+                        .buttonStyle(OrbitActionStyle(prominent: false))
                 }
             }
+            .padding(22)
+            .background(OrbitGlassSurface(radius: 24, material: true))
 
-            if page == .overview || page == .all {
-                Section {
-                    LivePreview()
-                } header: {
-                    SectionTitle("Monitor de gestos", symbol: "dot.radiowaves.left.and.right")
-                }
-                Section {
-                    ForEach(OrbitPreset.allCases, id: \.self) { preset in
-                        Button {
-                            model.applyPreset(preset)
-                        } label: {
+            Text("Perfis rápidos").font(.title3.weight(.semibold))
+            HStack(alignment: .top, spacing: 10) {
+                ForEach(OrbitPreset.allCases, id: \.self) { preset in
+                    Button {
+                        model.applyPreset(preset)
+                    } label: {
+                        VStack(alignment: .leading, spacing: 8) {
                             HStack {
-                                Label(preset.title, systemImage: preset.symbol)
-                                Spacer()
+                                Image(systemName: preset.symbol)
+                                    .font(.system(size: 21, weight: .medium))
+                                    .foregroundStyle(OrbitPalette.accent(scheme))
+                                Spacer(minLength: 0)
                                 if model.matches(preset) {
-                                    Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+                                    Image(systemName: "checkmark.circle.fill")
+                                        .foregroundStyle(OrbitPalette.accent(scheme))
                                 }
                             }
+                            Text(preset.title).font(.headline)
+                            Text(preset.detail).font(.caption).foregroundStyle(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                            Spacer(minLength: 0)
                         }
-                        .buttonStyle(.plain)
-                        Text(preset.detail).font(.caption).foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, minHeight: 103, alignment: .topLeading)
+                        .padding(13)
+                        .background(OrbitGlassSurface(radius: 15, selected: model.matches(preset)))
                     }
-                } header: {
-                    SectionTitle("Perfis rápidos", symbol: "slider.horizontal.3")
-                } footer: {
-                    Text("Os perfis alteram apenas os gestos, sem apagar os atalhos configurados.")
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(model.matches(preset) ? .isSelected : [])
                 }
             }
+            HStack(alignment: .top, spacing: 12) {
+                quickLink("Cursor", detail: model.spotlightOn ? "Destaque ativo" : "Destaque desativado", symbol: "cursorarrow.rays", destination: .pointer)
+                quickLink("Ajustes", detail: "Aparência e atualizações", symbol: "gearshape", destination: .general)
+            }
+        }
+    }
 
-            if page == .gestures || page == .all {
-            Section {
+    private func quickLink(_ title: String, detail: String, symbol: String, destination: OrbitPage) -> some View {
+        Button { navigate(destination) } label: {
+            HStack(spacing: 12) {
+                OrbitModuleIcon(symbol: symbol, size: 34)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(title).font(.headline)
+                    Text(detail).font(.caption).foregroundStyle(.secondary)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+            }
+            .padding(13)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(OrbitGlassSurface(radius: 16))
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func moduleHero(_ title: String, detail: String, symbol: String, destination: OrbitPage) -> some View {
+        HStack(spacing: 18) {
+            OrbitModuleIcon(symbol: symbol, size: 68)
+            VStack(alignment: .leading, spacing: 7) {
+                Text(title).font(.system(size: 23, weight: .semibold))
+                Text(detail).font(.subheadline).foregroundStyle(.secondary)
+                Text("Perfil atual: \(currentProfile)").font(.caption.weight(.medium))
+            }
+            Spacer()
+            Button("Perfis") { navigate(.overview) }.buttonStyle(OrbitActionStyle(prominent: true))
+        }
+        .padding(20)
+        .background(OrbitGlassSurface(radius: 24, material: true))
+    }
+
+    private var cursorHero: some View {
+        HStack(spacing: 20) {
+            OrbitCursorIllustration(ring: model.spotlightStyle == .ring)
+                .frame(width: 128, height: 100)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Seu cursor em foco").font(.system(size: 22, weight: .semibold))
+                Text("Conduza a atenção em aulas e apresentações.").font(.subheadline).foregroundStyle(.secondary)
+                Button(model.spotlightOn ? "Desativar destaque" : "Ativar destaque") {
+                    model.spotlightOn.toggle()
+                }.buttonStyle(OrbitActionStyle(prominent: true))
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(20)
+        .background(OrbitGlassSurface(radius: 24, material: true))
+    }
+
+    private var gesturePanels: some View {
+        VStack(spacing: 14) {
+OrbitPanel("Clique central", symbol: "hand.raised.fingers.spread") {
                 Toggle(isOn: $model.fingerClick) {
-                    Text("Clique com os dedos")
-                    Text("Pressione o mouse com \(model.fingerCount) dedos ou mais.")
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("Clique com os dedos")
+                        Text("Pressione o mouse com \(model.fingerCount) dedos ou mais.").font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    }
                 }
                 Toggle(isOn: $model.fingerTap) {
-                    Text("Toque sem pressionar")
-                    Text("Toque rapidamente com \(model.fingerCount) dedos e retire-os juntos.")
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("Toque sem pressionar")
+                        Text("Toque rapidamente com \(model.fingerCount) dedos e retire-os juntos.").font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    }
                 }
                 Picker(selection: $model.fingerCount) {
                     Text("2").tag(2)
@@ -75,15 +235,15 @@ struct SettingsView: View {
                 .pickerStyle(.segmented)
                 .disabled(!model.fingerClick && !model.fingerTap)
                 Toggle(isOn: $model.includeTrackpad) {
-                    Text("Usar também no trackpad")
-                    Text("Aplique os mesmos gestos ao trackpad.")
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("Usar também no trackpad")
+                        Text("Aplique os mesmos gestos ao trackpad.").font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    }
                 }
                 .disabled(!model.fingerClick && !model.fingerTap)
-            } header: {
-                SectionTitle("Clique central", symbol: "hand.raised.fingers.spread")
             }
 
-            Section {
+            OrbitPanel("Atalhos do clique central", symbol: "keyboard") {
                 KeyRecorderRow(role: .middle, title: "Atalho de teclado",
                                detail: "Segure a tecla para manter o botão central pressionado. Use uma tecla ou até três em conjunto, como ⌃⌥M.")
                 Picker(selection: $model.extraButton) {
@@ -94,38 +254,37 @@ struct SettingsView: View {
                     Text("Botão adicional")
                     Text("Para mouses com botões laterais.")
                 }
-            } header: {
-                SectionTitle("Atalhos do clique central", symbol: "keyboard")
             }
 
-            Section {
+            OrbitPanel("Cliques combinados", symbol: "rectangle.split.2x1") {
                 Toggle(isOn: $model.chord) {
-                    Text("Clique esquerdo simultâneo")
-                    Text("Mantenha o clique direito pressionado e toque o lado esquerdo com outro dedo. Solte o dedo para liberar o clique esquerdo.")
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("Clique esquerdo simultâneo")
+                        Text("Mantenha o clique direito pressionado e toque o lado esquerdo com outro dedo. Solte o dedo para liberar o clique esquerdo.").font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    }
                 }
-            } header: {
-                SectionTitle("Cliques combinados", symbol: "rectangle.split.2x1")
             }
 
-            Section {
+            OrbitPanel("Zoom e rotação", symbol: "arrow.up.left.and.arrow.down.right") {
                 Toggle(isOn: $model.pinchZoom) {
-                    Text("Zoom com pinça")
-                    Text("Aproxime ou afaste dois dedos para ampliar ou reduzir sob o cursor.")
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("Zoom com pinça")
+                        Text("Aproxime ou afaste dois dedos para ampliar ou reduzir sob o cursor.").font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    }
                 }
                 Toggle(isOn: $model.rotate) {
-                    Text("Rotação")
-                    Text("Gire dois dedos, como um seletor circular. Funciona em Mapas, Fotos e Pré-Visualização.")
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("Rotação")
+                        Text("Gire dois dedos, como um seletor circular. Funciona em Mapas, Fotos e Pré-Visualização.").font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    }
                 }
-            } header: {
-                SectionTitle("Zoom e rotação", symbol: "arrow.up.left.and.arrow.down.right")
             }
+        }
+    }
 
-            }
-            if page == .pointer || page == .all {
-                SpotlightSection()
-            }
-            if page == .general || page == .all {
-            Section {
+    private var generalPanels: some View {
+        VStack(spacing: 14) {
+OrbitPanel("Geral", symbol: "gearshape") {
                 Picker("Aparência", selection: $appearance) {
                     Text("Sistema").tag("system")
                     Text("Midnight").tag("midnight")
@@ -137,11 +296,9 @@ struct SettingsView: View {
                 Button("Buscar atualizações agora…") {
                     Task { @MainActor in OrbitUpdater.shared.check(manual: true) }
                 }
-            } header: {
-                SectionTitle("Geral", symbol: "gearshape")
             }
 
-            Section {
+            OrbitPanel("Sobre", symbol: "info.circle") {
                 HStack {
                     Link(destination: URL(string: "https://github.com/Gabriel2069/Orbit-Click")!) {
                         Label("Código-fonte", systemImage: "chevron.left.forwardslash.chevron.right")
@@ -152,57 +309,59 @@ struct SettingsView: View {
                     Button("Encerrar") { NSApp.terminate(nil) }
                 }
             }
-            }
-            }
-            .formStyle(.grouped)
-            .scrollContentBackground(.hidden)
-            .background(OrbitPalette.canvas(scheme))
         }
-        .background(OrbitPalette.canvas(scheme))
-        .tint(OrbitPalette.accent(scheme))
-        .preferredColorScheme(appearance == "midnight" ? .dark : (appearance == "light" ? .light : nil))
-        .frame(minWidth: 700, idealWidth: 780, minHeight: 540, idealHeight: 650)
-        .onAppear { model.setPreviewRequested(page == .overview || page == .all) }
-        .onChange(of: page) { _, next in model.setPreviewRequested(next == .overview || next == .all) }
-        .onDisappear { model.setPreviewRequested(false) }
     }
 
     private var sidebar: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack(spacing: 9) {
-                AppIconTile(size: 34)
+        VStack(alignment: .leading, spacing: 9) {
+            HStack(spacing: 11) {
+                AppIconTile(size: 42)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("ORBIT").font(.system(size: 11, weight: .semibold)).tracking(2)
-                    Text("Click").font(.title3.weight(.semibold))
+                    Text("ORBIT").font(.system(size: 10, weight: .semibold)).tracking(2.4)
+                    Text("Click").font(.system(size: 23, weight: .semibold))
                 }
+            }.padding(.bottom, 22).padding(.leading, 4)
+            Text("PRINCIPAL").font(.system(size: 10, weight: .semibold)).tracking(1.2)
+                .foregroundStyle(.secondary).padding(.leading, 9)
+            ForEach([OrbitPage.overview, .gestures, .pointer], id: \.self) { item in
+                sidebarItem(item)
             }
-            .padding(.bottom, 14)
-            ForEach(OrbitPage.allCases, id: \.self) { item in
-                Button {
-                    model.cancelRecording()
-                    page = item
-                } label: {
-                    HStack(spacing: 10) {
-                        Image(systemName: item.symbol).frame(width: 20)
-                        Text(item.title).font(.system(size: 13, weight: page == item ? .semibold : .regular))
-                        Spacer(minLength: 0)
-                    }
-                    .padding(10)
-                    .background(RoundedRectangle(cornerRadius: 11).fill(page == item ? Color.accentColor.opacity(0.19) : Color.clear))
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(page == item ? .isSelected : [])
-            }
-            Spacer()
-            Label(model.mouseConnected ? "Conectado" : "Sem dispositivo", systemImage: model.mouseConnected ? "checkmark.circle" : "circle.dashed")
-                .font(.caption).foregroundStyle(.secondary)
-            Rectangle().fill(OrbitPalette.accent(scheme).opacity(0.35)).frame(width: 28, height: 2)
-            Text("ORBIT / UTILITÁRIOS").font(.system(size: 9, weight: .medium)).tracking(1.3).foregroundStyle(.secondary)
+            Text("SISTEMA").font(.system(size: 10, weight: .semibold)).tracking(1.2)
+                .foregroundStyle(.secondary).padding(.leading, 9).padding(.top, 17)
+            ForEach([OrbitPage.general, .all], id: \.self) { item in sidebarItem(item) }
+            Spacer(minLength: 12)
+            VStack(alignment: .leading, spacing: 6) {
+                Label(model.mouseConnected ? "Magic Mouse" : "Sem dispositivo", systemImage: model.mouseConnected ? "checkmark.circle" : "circle.dashed")
+                    .font(.caption.weight(.semibold))
+                Text("Orbit Midnight").font(.caption).foregroundStyle(.secondary)
+                Text("v\(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "dev")")
+                    .font(.caption2.monospacedDigit()).foregroundStyle(.tertiary)
+            }.padding(10)
         }
-        .padding(18)
-        .frame(width: 172)
-        .background(OrbitPalette.sidebar(scheme))
+        .padding(14)
+        .frame(width: 190)
+        .frame(maxHeight: .infinity)
+        .background(OrbitGlassSurface(radius: 22, material: true))
+    }
+
+    private func sidebarItem(_ item: OrbitPage) -> some View {
+        Button { navigate(item) } label: {
+            HStack(spacing: 9) {
+                OrbitModuleIcon(symbol: item.symbol, size: 27)
+                Text(item.title).font(.system(size: 13, weight: page == item ? .semibold : .regular))
+                Spacer(minLength: 0)
+                if page == item {
+                    Capsule().fill(OrbitPalette.accent(scheme)).frame(width: 3, height: 17)
+                }
+            }
+            .padding(7)
+            .background {
+                if page == item { OrbitGlassSurface(radius: 12, selected: true) }
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(page == item ? .isSelected : [])
     }
 }
 
@@ -258,7 +417,7 @@ struct AppIconTile: View {
             .stroke(Color(red: 0.72, green: 0.84, blue: 0.98), style: StrokeStyle(lineWidth: size * 0.085, lineCap: .round, lineJoin: .round))
             .padding(size * 0.12)
             .frame(width: size, height: size)
-            .background(RoundedRectangle(cornerRadius: size * 0.26).fill(Color(red: 0.07, green: 0.10, blue: 0.16)))
+            .background(OrbitGlassSurface(radius: size * 0.26, selected: true))
     }
 }
 
@@ -312,6 +471,8 @@ private struct LivePreview: View {
         HStack(alignment: .center, spacing: 28) {
             MouseDiagram(live: model.live, middleCount: model.fingerCount)
                 .frame(width: 112, height: 196)
+                .padding(18)
+                .background(OrbitDeviceHalo())
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("Monitor do Magic Mouse")
                 .accessibilityValue(liveDescription)
@@ -381,7 +542,7 @@ struct MouseDiagram: View {
         Canvas { context, size in
             let body = Path(roundedRect: CGRect(origin: .zero, size: size).insetBy(dx: 1, dy: 1),
                             cornerRadius: size.width / 2 - 1, style: .circular)
-            context.fill(body, with: .color(Color(nsColor: .controlBackgroundColor)))
+            context.fill(body, with: .linearGradient(Gradient(colors: [Color(red: 0.78, green: 0.86, blue: 0.96), Color(red: 0.26, green: 0.34, blue: 0.47)]), startPoint: .zero, endPoint: CGPoint(x: size.width, y: size.height)))
 
             // Tint the halves; brighter while that side is pressed.
             var halves = context
@@ -402,7 +563,7 @@ struct MouseDiagram: View {
             divider.move(to: CGPoint(x: half, y: 6))
             divider.addLine(to: CGPoint(x: half, y: size.height * 0.45))
             context.stroke(divider, with: .color(.secondary.opacity(0.4)), lineWidth: 1)
-            context.stroke(body, with: .color(.secondary.opacity(0.5)), lineWidth: 1.5)
+            context.stroke(body, with: .color(.white.opacity(0.6)), lineWidth: 1.5)
 
             // Join the two fingers, so the zoom or the turn is easy to see.
             if !live.gestures.isEmpty, live.touches.count == 2 {
@@ -438,7 +599,7 @@ struct MouseDiagram: View {
             }
 
             let label = live.touches.isEmpty ? "Sem toque" : "\(live.touches.count) dedo\(live.touches.count == 1 ? "" : "s")"
-            context.draw(Text(label).font(.caption2.weight(.medium)).foregroundStyle(.secondary),
+            context.draw(Text(label).font(.caption2.weight(.medium)).foregroundStyle(Color.black.opacity(0.75)),
                          at: CGPoint(x: half, y: size.height * 0.88))
         }
     }
@@ -478,10 +639,12 @@ private struct SpotlightSection: View {
     @State private var screens = NSScreen.screens
 
     var body: some View {
-        Section {
+        OrbitPanel("Destaque", symbol: "light.max") {
             Toggle(isOn: $model.spotlightOn) {
-                Text("Mostrar destaque")
-                Text("Escureça a tela ao redor do cursor ou desenhe um anel para apresentações e gravações.")
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Mostrar destaque")
+                    Text("Escureça a tela ao redor do cursor ou desenhe um anel para apresentações e gravações.").font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                }
             }
             Picker("Estilo", selection: $model.spotlightStyle) {
                 Text("Destaque").tag(SpotlightStyle.spotlight)
@@ -499,8 +662,10 @@ private struct SpotlightSection: View {
                 ColorPicker("Cor do anel", selection: color(\.ringColor), supportsOpacity: false)
             }
             Toggle(isOn: $model.spotlightPulse) {
-                Text("Pulso ao clicar")
-                Text("Um anel se expande a cada clique: azul para o esquerdo, laranja para o direito e roxo para o central.")
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Pulso ao clicar")
+                    Text("Um anel se expande a cada clique: azul para o esquerdo, laranja para o direito e roxo para o central.").font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                }
             }
             KeyRecorderRow(role: .spotlightToggle, title: "Atalho de ativação",
                            detail: "Alterne o destaque com uma tecla ou até três, como ⌃⌥S.")
@@ -514,9 +679,7 @@ private struct SpotlightSection: View {
                     Text("\(Int(screen.frame.width)) × \(Int(screen.frame.height)) pt")
                 }
             }
-        } header: {
-            SectionTitle("Destaque", symbol: "light.max")
-        } footer: {
+            Divider().opacity(0.35)
             Text("Capturas e compartilhamentos de tela inteira incluem o destaque. O compartilhamento de uma janela isolada não o inclui.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
