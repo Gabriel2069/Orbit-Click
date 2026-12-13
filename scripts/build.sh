@@ -8,8 +8,21 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 APP=build/MagicClick.app
-swift build -c release --arch arm64 --arch x86_64
-BIN="$(swift build -c release --arch arm64 --arch x86_64 --show-bin-path)/MagicClick"
+# Build each architecture independently with Apple's compiler. This avoids the
+# SwiftPM/XCBuild universal graph bug (duplicate tasks and empty SWIFT_VERSION).
+mkdir -p build/bin
+SDK="$(xcrun --sdk macosx --show-sdk-path)"
+for ARCH in arm64 x86_64; do
+    echo "Compiling $ARCH (macOS 14+)"
+    xcrun --sdk macosx swiftc -swift-version 5 -O -whole-module-optimization \
+        -target "$ARCH-apple-macosx14.0" -sdk "$SDK" -module-name MagicClick \
+        Sources/MagicClick/*.swift \
+        -framework AppKit -framework Carbon -framework IOKit -framework ServiceManagement \
+        -o "build/bin/MagicClick-$ARCH"
+done
+BIN="build/bin/MagicClick"
+lipo -create build/bin/MagicClick-arm64 build/bin/MagicClick-x86_64 -output "$BIN"
+lipo -verify_arch arm64 x86_64 "$BIN"
 
 swift scripts/make-icon.swift
 iconutil -c icns build/AppIcon.iconset -o build/OrbitClick.icns

@@ -8,7 +8,6 @@ let package = Package(
         .executableTarget(
             name: "MagicClick",
             path: "Sources/MagicClick",
-            swiftSettings: [.swiftLanguageMode(.v5)],
             linkerSettings: [
                 .linkedFramework("AppKit"),
                 .linkedFramework("Carbon"),
@@ -16,5 +15,6 @@ let package = Package(
                 .linkedFramework("ServiceManagement"),
             ]
         )
-    ]
+    ],
+    swiftLanguageModes: [.v5]
 )

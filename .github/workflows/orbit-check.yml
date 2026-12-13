@@ -14,15 +14,21 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
-      - run: |
+      - name: Validate toolchain and source
+        run: |
           swift --version
+          xcodebuild -version
           plutil -lint Resources/Info.plist
           bash -n Resources/orbit-update.sh
           bash -n scripts/build.sh
           bash -n scripts/make-dmg.sh
+      - name: Compile and sign universal application
+        run: |
           ./scripts/build.sh
           codesign --verify --deep --strict build/MagicClick.app
           lipo -verify_arch arm64 x86_64 build/MagicClick.app/Contents/MacOS/MagicClick
+      - name: Package and verify DMG and ZIP
+        run: |
           ./scripts/make-dmg.sh package-only
           VERSION="$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' Resources/Info.plist)"
           ditto -c -k --keepParent build/MagicClick.app "build/OrbitClick-$VERSION.zip"
