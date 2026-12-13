@@ -5,7 +5,7 @@ import CryptoKit
 @MainActor
 final class OrbitUpdater {
     static let shared = OrbitUpdater()
-    private let endpoint = URL(string: "https://api.github.com/repos/Gabriel2069/MagicClick/releases/latest")!
+    private let endpoint = URL(string: "https://api.github.com/repos/Gabriel2069/Orbit-Click/releases/latest")!
     private let preference = "orbitAutomaticUpdateChecks"
     private var busy = false
     private var timer: Timer?
@@ -82,7 +82,7 @@ final class OrbitUpdater {
                 }
                 let expected = "OrbitClick-\(next).zip"
                 guard let asset = release.assets.first(where: { $0.name == expected }),
-                      asset.browser_download_url.absoluteString == "https://github.com/Gabriel2069/MagicClick/releases/download/v\(next)/\(expected)",
+                      asset.browser_download_url.absoluteString == "https://github.com/Gabriel2069/Orbit-Click/releases/download/v\(next)/\(expected)",
                       let digest = asset.digest, digest.hasPrefix("sha256:"), digest.count == 71,
                       asset.size > 0, asset.size <= 150_000_000 else { throw Failure.invalidRelease }
 

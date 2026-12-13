@@ -10,8 +10,8 @@ concurrency:
   cancel-in-progress: true
 jobs:
   build:
-    runs-on: macos-15
-    timeout-minutes: 20
+    runs-on: macos-15-intel
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - run: |
@@ -38,7 +38,7 @@ jobs:
           if-no-files-found: error
           retention-days: 7
   publish:
-    if: github.repository == 'Gabriel2069/MagicClick' && github.ref == 'refs/heads/orbit-click/ptbr-midnight'
+    if: github.repository == 'Gabriel2069/Orbit-Click' && github.ref == 'refs/heads/orbit-click/ptbr-midnight'
     needs: build
     runs-on: ubuntu-latest
     permissions:

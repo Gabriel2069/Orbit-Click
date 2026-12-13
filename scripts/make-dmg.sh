@@ -22,7 +22,7 @@ Orbit Click · utilitário gratuito para Magic Mouse.
 
 Assinatura ad hoc, sem notarização. Uma nova versão pode exigir
 nova autorização de Acessibilidade.
-Código: https://github.com/Gabriel2069/MagicClick
+Código: https://github.com/Gabriel2069/Orbit-Click
 TEXT
 hdiutil create -volname "Orbit Click $VERSION" -srcfolder "$STAGING" -ov -format UDZO "$DMG"
 rm -rf "$STAGING"

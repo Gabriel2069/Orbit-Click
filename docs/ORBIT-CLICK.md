@@ -33,3 +33,7 @@ Verificar em macOS: build, ícone em 16/18 px, mudança de aparência, foco/mini
 ## 1.4.0 · Atualizações
 
 Busca automática diária (timer leve de 6 h, verificação limitada a uma vez por dia) ou manual no menu/Ajustes. O usuário aprova instalação e reinício. O ZIP vem exclusivamente da release estável deste fork, com SHA-256 informado pela API GitHub, tamanho, versão, bundle ID e assinatura verificados. O GitHub/TLS é a raiz de confiança; assinatura ad hoc não comprova a identidade do editor independentemente. Helper local substitui a instalação na mesma pasta com backup e restauração em caso de falha de troca/abertura. Não usa sudo nem modifica preferências. A pasta precisa ser gravável. Acessibilidade pode precisar ser renovada após atualizações ad hoc. Workflow publica DMG universal, ZIP e checksums apenas após compilação e verificações de pacote. Teste real entre versões ainda necessário.
+
+### Correção de distribuição
+
+Repositório renomeado para Gabriel2069/Orbit-Click. URLs de atualização e condição de publicação corrigidas. Execução 49148238895 cancelada sem runner atribuído ou etapas executadas. Novo build universal solicitado em fila macos-15-intel. A compilação não foi validada ainda.

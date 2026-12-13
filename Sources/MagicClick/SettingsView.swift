@@ -143,7 +143,7 @@ struct SettingsView: View {
 
             Section {
                 HStack {
-                    Link(destination: URL(string: "https://github.com/Gabriel2069/MagicClick")!) {
+                    Link(destination: URL(string: "https://github.com/Gabriel2069/Orbit-Click")!) {
                         Label("Código-fonte", systemImage: "chevron.left.forwardslash.chevron.right")
                     }
                     Spacer()
