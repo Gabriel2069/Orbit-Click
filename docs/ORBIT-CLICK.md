@@ -57,3 +57,7 @@ Acabamento visual da 1.5.0: hover com iluminação e borda, feedback de pressão
 ## 1.5.2 · Midnight Finish
 
 Acabamento final de interface: casca óptica do mouse em Canvas (metal, vidro e reflexos), marcação de toque com anéis, iluminação estática das superfícies, ícones com relevo sutil, hovers com reflexo direcional, transição de página de 260 ms e seleção com mola amortecida. Controles de atalhos e valores padronizados; destaque do cursor separado de atalhos e monitores. Mantém transparência/movimento reduzidos, controles e preferências existentes, sem recursos externos ou animações recorrentes. Engine, AppModel, Multitouch, updater e pipeline de publicação intactos. Validação visual física e consumo não medidos; acabamento aproxima a referência CleanMyMac sem alegação de equivalência comprovada.
+
+## 1.5.3 · Menu superior
+
+Adaptação visual do menu nativo AppKit conforme Orbit Deck, referência `570028319f233a65bafbeeb7720594132533cfb2`, `agent/PhoneBox.Agent/Unix/MacMenuBar.cs`. SF Symbols monocromáticos template, estado com símbolo, versão no cabeçalho e quatro divisórias nativas entre estado, ajustes, controles/perfis, atualização e encerramento. Preserva ações, checks, atalhos, símbolo da barra superior e interface Midnight aprovada. Sem timers ou dependências adicionais. Verificação de compilação e pacote pelo pipeline existente; inspeção física pendente.

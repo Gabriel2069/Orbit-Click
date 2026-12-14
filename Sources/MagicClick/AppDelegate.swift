@@ -90,7 +90,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
 
-        let title = NSMenuItem(title: "Orbit Click", action: nil, keyEquivalent: "")
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
+        let title = NSMenuItem(title: version.isEmpty ? "Orbit Click" : "Orbit Click " + version, action: nil, keyEquivalent: "")
         title.isEnabled = false
         menu.addItem(title)
 
@@ -104,40 +105,61 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         }
         let statusLine = NSMenuItem(title: status, action: nil, keyEquivalent: "")
         statusLine.isEnabled = false
+        setMenuSymbol(statusLine, !model.trusted ? "lock.shield" : (!model.enabled ? "pause.circle" : (model.mouseConnected ? "checkmark.circle" : "mouse")))
         menu.addItem(statusLine)
+        menu.addItem(.separator())
+
+        let settings = NSMenuItem(title: "Ajustes…", action: #selector(openSettings), keyEquivalent: ",")
+        settings.target = self
+        setMenuSymbol(settings, "gearshape")
+        menu.addItem(settings)
         menu.addItem(.separator())
 
         let toggle = NSMenuItem(title: "Ativado", action: #selector(toggleEnabled), keyEquivalent: "")
         toggle.target = self
         toggle.state = model.enabled ? .on : .off
+        setMenuSymbol(toggle, "power")
         menu.addItem(toggle)
 
         let spotlight = NSMenuItem(title: "Destaque do cursor", action: #selector(toggleSpotlight), keyEquivalent: "")
         spotlight.target = self
         spotlight.state = model.spotlightOn ? .on : .off
+        setMenuSymbol(spotlight, "cursorarrow.rays")
         menu.addItem(spotlight)
 
         let profiles = NSMenuItem(title: "Perfis rápidos", action: nil, keyEquivalent: "")
+        setMenuSymbol(profiles, "slider.horizontal.3")
         let profileMenu = NSMenu()
         for (index, preset) in OrbitPreset.allCases.enumerated() {
             let item = NSMenuItem(title: preset.title, action: #selector(selectPreset(_:)), keyEquivalent: "")
             item.tag = index
             item.target = self
             item.state = model.matches(preset) ? .on : .off
+            setMenuSymbol(item, preset.symbol)
             profileMenu.addItem(item)
         }
         profiles.submenu = profileMenu
         menu.addItem(profiles)
 
-        let settings = NSMenuItem(title: "Ajustes…", action: #selector(openSettings), keyEquivalent: ",")
-        settings.target = self
-        menu.addItem(settings)
+        menu.addItem(.separator())
         let update = NSMenuItem(title: "Buscar atualizações…", action: #selector(checkUpdates), keyEquivalent: "")
         update.target = self
+        setMenuSymbol(update, "arrow.triangle.2.circlepath")
         menu.addItem(update)
         menu.addItem(.separator())
 
-        menu.addItem(NSMenuItem(title: "Encerrar Orbit Click", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
+        let quit = NSMenuItem(title: "Encerrar Orbit Click", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        setMenuSymbol(quit, "power")
+        menu.addItem(quit)
+    }
+
+    // Match Deck's native menu convention. Keep checkmarks, shortcuts and system contrast.
+    // An unavailable SF Symbol falls back to the original text-only item.
+    private func setMenuSymbol(_ item: NSMenuItem, _ symbol: String) {
+        guard let image = NSImage(systemSymbolName: symbol, accessibilityDescription: item.title) else { return }
+        let configured = image.withSymbolConfiguration(NSImage.SymbolConfiguration(pointSize: 13, weight: .regular)) ?? image
+        configured.isTemplate = true
+        item.image = configured
     }
 
     @objc private func selectPreset(_ sender: NSMenuItem) {
