@@ -21,12 +21,16 @@ final class OrbitUpdater {
         let browser_download_url: URL
         let digest: String?
         let size: Int
+        let state: String?
     }
     private enum Failure: LocalizedError {
-        case invalidRelease, badDownload, badSignature, notWritable, commandFailed
+        case invalidRelease, missingPackage, missingChecksum, networkStatus(Int), badDownload, badSignature, notWritable, commandFailed
         var errorDescription: String? {
             switch self {
-            case .invalidRelease: return "A versão publicada não contém um pacote verificável."
+            case .invalidRelease: return "Não foi possível interpretar a versão publicada."
+            case .missingPackage: return "O pacote ZIP ainda não está disponível ou não corresponde à versão. Tente novamente ou abra as releases do Orbit Click."
+            case .missingChecksum: return "O código SHA-256 do pacote ainda não está disponível ou não confere. A instalação foi bloqueada por segurança."
+            case .networkStatus(let code): return "O GitHub respondeu com HTTP \(code). Tente novamente."
             case .badDownload: return "A integridade do pacote não pôde ser confirmada."
             case .badSignature: return "O aplicativo recebido não passou na verificação de identidade e assinatura."
             case .notWritable: return "A pasta não permite atualização. Mova o app para Aplicativos do seu usuário."
@@ -59,17 +63,18 @@ final class OrbitUpdater {
         Task {
             defer { busy = false }
             do {
-                var request = URLRequest(url: endpoint, timeoutInterval: 20)
+                var request = URLRequest(url: endpoint, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 20)
                 request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
+                request.setValue("2022-11-28", forHTTPHeaderField: "X-GitHub-Api-Version")
+                request.setValue("no-cache", forHTTPHeaderField: "Cache-Control")
                 let (data, response) = try await URLSession.shared.data(for: request)
                 guard let http = response as? HTTPURLResponse else { throw Failure.invalidRelease }
                 if http.statusCode == 404 {
                     if manual { inform("Nenhuma atualização publicada", "Ainda não há versão disponível no canal estável.") }
                     return
                 }
-                guard http.statusCode == 200 else { throw Failure.invalidRelease }
+                guard http.statusCode == 200 else { throw Failure.networkStatus(http.statusCode) }
                 let release = try JSONDecoder().decode(Release.self, from: data)
-                UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: "orbitLastUpdateCheck")
                 let current = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
                 let next = String(release.tag_name.dropFirst())
                 guard !release.draft, !release.prerelease, release.tag_name.hasPrefix("v"),
@@ -77,14 +82,17 @@ final class OrbitUpdater {
                     throw Failure.invalidRelease
                 }
                 guard next.compare(current, options: .numeric) == .orderedDescending else {
+                    UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: "orbitLastUpdateCheck")
                     if manual { inform("Orbit Click está atualizado", "Versão \(current).") }
                     return
                 }
                 let expected = "OrbitClick-\(next).zip"
                 guard let asset = release.assets.first(where: { $0.name == expected }),
                       asset.browser_download_url.absoluteString == "https://github.com/Gabriel2069/Orbit-Click/releases/download/v\(next)/\(expected)",
-                      let digest = asset.digest, digest.hasPrefix("sha256:"), digest.count == 71,
-                      asset.size > 0, asset.size <= 150_000_000 else { throw Failure.invalidRelease }
+                      asset.state == nil || asset.state == "uploaded",
+                      asset.size > 0, asset.size <= 150_000_000 else { throw Failure.missingPackage }
+                let digest = try await verifiedDigest(for: asset, release: release, version: next)
+                UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: "orbitLastUpdateCheck")
 
                 let alert = NSAlert()
                 alert.messageText = "Orbit Click \(next) disponível"
@@ -94,15 +102,49 @@ final class OrbitUpdater {
                 NSApp.activate(ignoringOtherApps: true)
                 guard alert.runModal() == .alertFirstButtonReturn else { return }
                 do {
-                    try await install(asset, version: next, digest: String(digest.dropFirst(7)))
+                    try await install(asset, version: next, digest: digest)
                 } catch {
                     inform("Não foi possível instalar", error.localizedDescription)
                 }
             } catch {
-                if manual { inform("Não foi possível atualizar", error.localizedDescription) }
+                if manual { informUpdateFailure(error.localizedDescription) }
                 else { NSLog("Orbit Click: update check failed: %@", error.localizedDescription) }
             }
         }
+    }
+
+    private func verifiedDigest(for asset: Asset, release: Release, version: String) async throws -> String {
+        if let digest = asset.digest {
+            guard let normalized = Self.sha256(digest) else { throw Failure.missingChecksum }
+            return normalized
+        }
+
+        // Some release responses omit an individual asset digest. Use the manifest only
+        // if its own digest is present in the authenticated GitHub API response.
+        let name = "SHA256SUMS.txt"
+        guard let manifest = release.assets.first(where: { $0.name == name }),
+              manifest.browser_download_url.absoluteString == "https://github.com/Gabriel2069/Orbit-Click/releases/download/v\(version)/\(name)",
+              manifest.state == nil || manifest.state == "uploaded",
+              manifest.size > 0, manifest.size <= 16_384,
+              let manifestDigest = manifest.digest.flatMap({ Self.sha256($0) }) else { throw Failure.missingChecksum }
+        let request = URLRequest(url: manifest.browser_download_url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 20)
+        let (data, response) = try await URLSession.shared.data(for: request)
+        guard let http = response as? HTTPURLResponse, http.statusCode == 200,
+              data.count == manifest.size,
+              SHA256.hash(data: data).map({ String(format: "%02x", $0) }).joined() == manifestDigest,
+              let contents = String(data: data, encoding: .utf8) else { throw Failure.missingChecksum }
+        let matches = contents.split(whereSeparator: \.isNewline).compactMap { line -> String? in
+            let fields = line.split(whereSeparator: \.isWhitespace)
+            guard fields.count == 2, String(fields[1]) == asset.name else { return nil }
+            return Self.sha256("sha256:" + String(fields[0]))
+        }
+        guard matches.count == 1, let checksum = matches.first else { throw Failure.missingChecksum }
+        return checksum
+    }
+
+    nonisolated private static func sha256(_ digest: String) -> String? {
+        guard digest.range(of: #"^sha256:[0-9a-fA-F]{64}$"#, options: .regularExpression) != nil else { return nil }
+        return String(digest.dropFirst(7)).lowercased()
     }
 
     private func install(_ asset: Asset, version: String, digest: String) async throws {
@@ -159,6 +201,19 @@ final class OrbitUpdater {
         try process.run()
         process.waitUntilExit()
         guard process.terminationStatus == 0 else { throw Failure.commandFailed }
+    }
+
+    private func informUpdateFailure(_ detail: String) {
+        let alert = NSAlert()
+        alert.messageText = "Não foi possível atualizar"
+        alert.informativeText = detail
+        alert.addButton(withTitle: "OK")
+        alert.addButton(withTitle: "Abrir versões oficiais")
+        NSApp.activate(ignoringOtherApps: true)
+        if alert.runModal() == .alertSecondButtonReturn,
+           let url = URL(string: "https://github.com/Gabriel2069/Orbit-Click/releases/latest") {
+            NSWorkspace.shared.open(url)
+        }
     }
 
     private func inform(_ title: String, _ detail: String) {

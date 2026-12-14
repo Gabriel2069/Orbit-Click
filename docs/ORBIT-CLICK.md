@@ -61,3 +61,7 @@ Acabamento final de interface: casca óptica do mouse em Canvas (metal, vidro e 
 ## 1.5.3 · Menu superior
 
 Adaptação visual do menu nativo AppKit conforme Orbit Deck, referência `570028319f233a65bafbeeb7720594132533cfb2`, `agent/PhoneBox.Agent/Unix/MacMenuBar.cs`. SF Symbols monocromáticos template, estado com símbolo, versão no cabeçalho e quatro divisórias nativas entre estado, ajustes, controles/perfis, atualização e encerramento. Preserva ações, checks, atalhos, símbolo da barra superior e interface Midnight aprovada. Sem timers ou dependências adicionais. Verificação de compilação e pacote pelo pipeline existente; inspeção física pendente.
+
+## 1.5.4 · Robustez do atualizador
+
+A 1.5.3 foi publicada com sucesso e os três assets tinham digest e estado uploaded na consulta posterior. A causa exata do erro observado pelo usuário não foi reproduzida; exposição parcial de release e cache eram fragilidades identificadas. Agora o pipeline cria draft, envia e verifica tamanho, SHA-256 e estado dos três assets antes de promover a latest. O atualizador consulta sem cache e com versão explícita da API, diferencia erro HTTP, pacote ausente e checksum inválido, só marca consulta bem-sucedida após metadados válidos e oferece acesso às releases oficiais. Fallback de manifesto somente com SHA-256 do próprio manifesto verificado pela API; SHA-256 do ZIP, identidade e assinatura continuam obrigatórios. Nenhuma alteração visual ou de motor. A atualização física a partir de versão anterior continua a requerer confirmação no Mac.
