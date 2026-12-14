@@ -76,12 +76,12 @@ jobs:
           # Publish atomically from the updater's point of view: first upload to a draft.
           for file in "dist/OrbitClick-$VERSION.dmg" "dist/OrbitClick-$VERSION.zip" dist/SHA256SUMS.txt; do
             name="$(basename "$file")"
-            if ! gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" --jq '.assets[].name' | grep -Fxq "$name"; then
+            if ! gh api "repos/$GITHUB_REPOSITORY/releases/$(gh release view "$TAG" --json databaseId --jq '.databaseId')" --jq '.assets[].name' | grep -Fxq "$name"; then
               gh release upload "$TAG" "$file"
             fi
           done
           # Verify uploaded state, length and digest for every file before making it latest.
-          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" > /tmp/orbit-release.json
+          gh api "repos/$GITHUB_REPOSITORY/releases/$(gh release view "$TAG" --json databaseId --jq '.databaseId')" > /tmp/orbit-release.json
           for file in "dist/OrbitClick-$VERSION.dmg" "dist/OrbitClick-$VERSION.zip" dist/SHA256SUMS.txt; do
             name="$(basename "$file")"
             digest="sha256:$(sha256sum "$file" | cut -d' ' -f1)"

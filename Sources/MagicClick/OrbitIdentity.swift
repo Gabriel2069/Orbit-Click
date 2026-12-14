@@ -60,7 +60,7 @@ enum OrbitPreset: CaseIterable {
     var rotate: Bool { self != .games }
 }
 
-// Closed Magic Mouse silhouette with an orbital touch seam and central stroke.
+// Approved Crivo 06 open mouse silhouette.
 struct OrbitMark: Shape {
     func path(in rect: CGRect) -> Path {
         let side = min(rect.width, rect.height)
@@ -69,18 +69,18 @@ struct OrbitMark: Shape {
             CGPoint(x: ox + x * side, y: oy + y * side)
         }
         var p = Path()
-        p.move(to: point(0.50, 0.09))
-        p.addCurve(to: point(0.80, 0.39), control1: point(0.69, 0.09), control2: point(0.80, 0.20))
-        p.addLine(to: point(0.80, 0.60))
-        p.addCurve(to: point(0.50, 0.91), control1: point(0.80, 0.80), control2: point(0.68, 0.91))
-        p.addCurve(to: point(0.20, 0.60), control1: point(0.32, 0.91), control2: point(0.20, 0.80))
-        p.addLine(to: point(0.20, 0.39))
-        p.addCurve(to: point(0.50, 0.09), control1: point(0.20, 0.20), control2: point(0.31, 0.09))
-        p.closeSubpath()
-        p.move(to: point(0.23, 0.43))
-        p.addCurve(to: point(0.77, 0.39), control1: point(0.41, 0.48), control2: point(0.63, 0.46))
-        p.move(to: point(0.50, 0.19))
-        p.addLine(to: point(0.50, 0.36))
+        p.move(to: point(0.81, 0.37))
+        p.addCurve(to: point(0.82, 0.53), control1: point(0.82, 0.41), control2: point(0.82, 0.47))
+        p.addLine(to: point(0.82, 0.60))
+        p.addCurve(to: point(0.50, 0.91), control1: point(0.82, 0.80), control2: point(0.70, 0.91))
+        p.addCurve(to: point(0.18, 0.60), control1: point(0.30, 0.91), control2: point(0.18, 0.80))
+        p.addLine(to: point(0.18, 0.39))
+        p.addCurve(to: point(0.50, 0.09), control1: point(0.18, 0.20), control2: point(0.30, 0.09))
+        p.addCurve(to: point(0.73, 0.18), control1: point(0.59, 0.09), control2: point(0.67, 0.12))
+        p.move(to: point(0.20, 0.43))
+        p.addQuadCurve(to: point(0.80, 0.43), control: point(0.50, 0.49))
+        p.move(to: point(0.50, 0.23))
+        p.addLine(to: point(0.50, 0.29))
         return p
     }
 
